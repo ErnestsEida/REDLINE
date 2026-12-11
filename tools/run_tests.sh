@@ -8,9 +8,11 @@ run core --map=res://scripts/tests/test_range_map.gd --no-rounds
 run weapons --map=res://scripts/tests/test_range_map.gd --no-rounds
 run maps --map=res://scripts/tests/empty_map.gd --no-rounds
 run elites --map=res://scripts/tests/test_range_map.gd --no-rounds
-for s in enemies_old enemies_new1 enemies_new2 arms weapons3 feel bosses; do [ -f scripts/tests/test_$s.gd ] && run $s --map=res://scripts/tests/test_range_map.gd --no-rounds; done
+for s in enemies_old enemies_new1 enemies_new2 variants arms weapons3 feel bosses; do [ -f scripts/tests/test_$s.gd ] && run $s --map=res://scripts/tests/test_range_map.gd --no-rounds; done
 run stress --map=res://scripts/maps/foundry.gd
 run maps3 --map=res://scripts/tests/empty_map.gd --no-rounds
+run events --map=res://scripts/tests/test_range_map.gd --no-rounds
+run upgrades --map=res://scripts/tests/test_range_map.gd --no-rounds
 run lobby --map=res://scripts/tests/test_range_map.gd --no-rounds
 run avatar --map=res://scripts/tests/test_range_map.gd --no-rounds
 for s in run meta menus audio audio03; do [ -f scripts/tests/test_$s.gd ] && run $s; done

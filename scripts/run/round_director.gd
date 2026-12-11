@@ -11,7 +11,7 @@ const UPGRADE_SCREEN := preload("res://scripts/run/upgrade_screen.gd")
 const PORTAL := preload("res://scripts/run/portal.gd")
 const SHOP := preload("res://scripts/run/shop_kiosk.gd")
 
-const UPGRADE_EVERY := 5
+const UPGRADE_EVERY := 1   # 0.6.0: a pick after every round
 const MAP_EVERY := 5
 
 const BREATHER := 3.0
@@ -34,10 +34,34 @@ var _clear_frames := 0
 var net_queue_left := 0         # clients: enemies still queued on the host
 var net_waiting := 0            # clients: players still picking their upgrade (host: waiting_picks())
 var _pending_picks := {}        # host: peers that still have to pick an upgrade
+var _host_picked := true        # host: has the host itself picked this round's card yet
 var _q_send_t := 0.0
 
 func _ready() -> void:
 	Events.run_ended.connect(func(_s): state = "over")
+	Events.enemy_killed.connect(_on_enemy_killed)
+
+## 0.7.0: a defeated boss joins the regular rotation (Risk of Rain style).
+func _on_enemy_killed(e: Node, _info: Dictionary) -> void:
+	if _is_client() or not is_instance_valid(e) or not e.is_boss:
+		return
+	var id: String = e.enemy_id
+	if not EnemyRegistry.boss_by_id(id).is_empty() and not Run.defeated_bosses.has(id):
+		Run.defeated_bosses[id] = Run.round
+
+## Defeated bosses that may show up in round n as regular (weaker) spawns.
+func rotation_bosses(n: int) -> Array:
+	var out := []
+	var slots := 1 + n / 20
+	for id in Run.defeated_bosses:
+		if out.size() >= slots:
+			break
+		var since: int = n - int(Run.defeated_bosses[id])
+		if since < 3:
+			continue
+		if Run.rng.randf() < minf(0.6, 0.15 + 0.03 * since):
+			out.append(EnemyRegistry.boss_by_id(id).merged({"cost": 0, "flying": false, "rotation_boss": true}))
+	return out
 
 ## Called by main.gd once map + player exist (online: by NetSession once every peer has loaded).
 func begin() -> void:
@@ -108,7 +132,7 @@ func apply_net_state(d: Dictionary) -> void:
 ## Host: a peer picked its upgrade card.
 func net_upgrade_picked(peer: int) -> void:
 	_pending_picks.erase(peer)
-	if state == "upgrade" and _pending_picks.is_empty() and upgrade_screen == null:
+	if state == "upgrade" and _pending_picks.is_empty() and upgrade_screen == null and _host_picked:
 		_after_clear()
 	else:
 		_net_state()   # everyone sees "WAITING FOR N PLAYERS" tick down
@@ -117,7 +141,7 @@ func net_upgrade_picked(peer: int) -> void:
 func waiting_picks() -> int:
 	if _is_client():
 		return net_waiting
-	return _pending_picks.size() + (1 if upgrade_screen != null else 0)
+	return _pending_picks.size() + (0 if _host_picked else 1)
 
 func net_peer_left(peer: int) -> void:
 	net_upgrade_picked(peer)
@@ -195,6 +219,8 @@ func start_round(n: int) -> void:
 	var boss := EnemyRegistry.boss_for_round(n)
 	if not boss.is_empty():
 		queue.push_front(boss.merged({"cost": 10, "flying": false, "boss": true}))
+	for rb in rotation_bosses(n):   # returning bosses arrive mid-wave
+		queue.insert(Run.rng.randi_range(queue.size() / 2, queue.size()), rb)
 	spawned_this_round = 0
 	_spawn_timer = 0.0
 	state = "fighting"
@@ -213,10 +239,11 @@ func _map_round_start(n: int) -> void:
 ## Enemy scaling for round n (also run by clients so incoming-damage multipliers match).
 func apply_round_scaling(n: int) -> void:
 	# gentle scaling per round + strong per loop
-	Tuning.enemy_hp_mult = 1.0 + (n - 1) * 0.035 + Run.loop * 0.6
+	# 0.6.0: upgrades every round -> steeper growth, compounding after round 15
+	Tuning.enemy_hp_mult = (1.0 + (n - 1) * 0.05) * pow(1.025, maxi(0, n - 15)) + Run.loop * 0.6
 	Tuning.enemy_speed_mult = 1.0 + minf((n - 1) * 0.008, 0.15) + Run.loop * 0.06
 	# outgoing enemy damage grows forever (gently)
-	Tuning.enemy_damage_mult = 1.0 + (n - 1) * 0.02 + Run.loop * 0.3
+	Tuning.enemy_damage_mult = (1.0 + (n - 1) * 0.025 + Run.loop * 0.3) * Tuning.armor_mult
 	# difficulty on top
 	Tuning.enemy_hp_mult *= float(Run.diff("hp"))
 	Tuning.enemy_speed_mult *= float(Run.diff("speed"))
@@ -275,8 +302,19 @@ func _spawn_next() -> void:
 		b.is_boss = true
 		Events.boss_spawned.emit(b)
 		Events.hud_message.emit(str(t.get("name", "BOSS")), 2.5)
+	elif t.get("rotation_boss", false):
+		var rb := spawn_enemy(script, pos, [], 0.6)
+		if rb:
+			rb.is_boss = true
+			rb.set_meta("rotation", true)
+			Events.boss_spawned.emit(rb)
+			Events.hud_message.emit("%s RETURNS" % str(t.get("name", "BOSS")), 2.0)
 	else:
-		spawn_enemy(script, pos, Elites.roll(Run.elite_round(Run.round), Run.loop))
+		var mods := Elites.roll(Run.elite_round(Run.round), Run.loop)
+		spawn_enemy(script, pos, mods)
+		for g in int(t.get("group", 1)) - 1:   # packs (ghouls, hornets)
+			var off := Vector3(cos(g * 2.1) * 1.8, 0.0, sin(g * 2.1) * 1.8)
+			spawn_enemy(script, pos + off, Elites.roll(Run.elite_round(Run.round), Run.loop))
 		if t["cost"] >= 5:
 			Events.hud_message.emit("%s INCOMING" % str(t["id"]).to_upper(), 1.2)
 	spawned_this_round += 1
@@ -305,10 +343,11 @@ func pick_spawn_point(air: bool) -> Vector3:
 	var top := mini(3, scored.size())
 	return scored[Run.rng.randi() % top][1]
 
-func spawn_enemy(script: Script, pos: Vector3, mods: Array = []) -> Node:
+func spawn_enemy(script: Script, pos: Vector3, mods: Array = [], hp_scale := 1.0) -> Node:
 	if _is_client():
 		return null   # only the host spawns enemies; clients get them replicated
 	var e: Node3D = script.new()
+	e.max_hp *= hp_scale
 	if not mods.is_empty():
 		Elites.prepare(e, mods)
 	e.position = pos
@@ -323,6 +362,7 @@ func _round_cleared() -> void:
 	_net_state("round_clear")
 	if n % UPGRADE_EVERY == 0:
 		state = "upgrade"
+		_host_picked = false
 		_pending_picks.clear()
 		for id in Net.players:
 			if id != Net.local_id():
@@ -348,6 +388,7 @@ func open_upgrade_screen() -> void:
 
 func _after_upgrade(_id: String) -> void:
 	upgrade_screen = null
+	_host_picked = true
 	if Net.is_online() and Net.is_host():
 		_net_state()
 	if _is_client():

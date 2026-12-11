@@ -3,13 +3,13 @@ extends EnemyBase
 ## where you will be. Punch it mid-air (parry) to swat it down; it lies stunned for a moment.
 ## Dodge the pounce (dash/strafe) and it crash-lands, briefly helpless.
 
-const POUNCE_RANGE_MIN := 3.0
-const POUNCE_RANGE_MAX := 11.0
-const CROUCH := 0.55
-const POUNCE_SPEED := 17.0
-const RECOVER := 0.75
-const DAMAGE := 20.0
-const CLAW_RANGE := 1.5
+var POUNCE_RANGE_MIN := 3.0
+var POUNCE_RANGE_MAX := 11.0
+var CROUCH := 0.55
+var POUNCE_SPEED := 17.0
+var RECOVER := 0.75
+var DAMAGE := 20.0
+var CLAW_RANGE := 1.5
 
 var _pounce_dir := Vector3.FORWARD
 var _pounce_speed := POUNCE_SPEED

@@ -8,6 +8,9 @@ var offers: Array = []
 var player: Node
 
 var _cards: Array[Control] = []
+var _row: HBoxContainer
+var _reroll_btn: Button
+var _rerolls_left := 0
 var _done := false
 var _prev_music := ""
 
@@ -21,6 +24,7 @@ func _ready() -> void:
 	Music.play("upgrade", 0.6)
 	Sfx.play("upgrade_appear", 0.0, 0.0)
 	Events.upgrade_offered.emit(offers)
+	_rerolls_left = Tuning.rerolls
 	_build()
 
 func _build() -> void:
@@ -46,29 +50,66 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
 	v.add_child(title)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(row)
-	for i in offers.size():
-		var card := _make_card(offers[i], i)
-		row.add_child(card)
-		_cards.append(card)
-		# entrance animation
-		card.modulate.a = 0.0
-		var tw := card.create_tween()
-		tw.tween_interval(0.08 * i)
-		tw.tween_property(card, "modulate:a", 1.0, 0.2)
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 26)
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(_row)
+	_fill_cards()
+
+	_reroll_btn = Button.new()
+	_reroll_btn.focus_mode = Control.FOCUS_NONE
+	_reroll_btn.custom_minimum_size = Vector2(260, 44)
+	_reroll_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_reroll_btn.add_theme_font_size_override("font_size", 20)
+	_reroll_btn.pressed.connect(reroll)
+	v.add_child(_reroll_btn)
+	_update_reroll()
 
 	var hint := Label.new()
-	hint.text = "CLICK A CARD OR PRESS 1 / 2 / 3"
+	hint.text = "CLICK A CARD OR PRESS 1 / 2 / 3   -   R: REROLL"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.6)
 	v.add_child(hint)
 
+func _fill_cards() -> void:
+	for c in _cards:
+		c.queue_free()
+	_cards.clear()
+	for i in offers.size():
+		var card := _make_card(offers[i], i)
+		_row.add_child(card)
+		_cards.append(card)
+		card.modulate.a = 0.0
+		var tw := card.create_tween()
+		tw.tween_interval(0.08 * i)
+		tw.tween_property(card, "modulate:a", 1.0, 0.2)
+		if Upgrades.rarity_of(offers[i]) == "legendary":
+			Sfx.play("boss_spawn" if Sfx.has_sound("boss_spawn") else "upgrade_appear", -8.0)
+
+func _update_reroll() -> void:
+	if _reroll_btn == null:
+		return
+	_reroll_btn.text = "REROLL  (%d LEFT)" % _rerolls_left
+	_reroll_btn.disabled = _rerolls_left <= 0
+
+func reroll() -> void:
+	if _done or _rerolls_left <= 0:
+		return
+	_rerolls_left -= 1
+	Upgrades.reroll_count += 1
+	var fresh := Upgrades.roll(player, 3)
+	if fresh.is_empty():
+		return
+	offers = fresh
+	Sfx.play("weapon_variant_swap" if Sfx.has_sound("weapon_variant_swap") else "swap", -4.0)
+	_fill_cards()
+	_update_reroll()
+
 func _make_card(id: String, index: int) -> Control:
 	var d := Upgrades.def(id)
 	var col := Upgrades.color(id)
+	d = d.duplicate()
+	d["abbr"] = d.get("abbr", "?")
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(300, 380)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -107,10 +148,22 @@ func _make_card(id: String, index: int) -> Control:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(256, 0)
 	v.add_child(desc)
-	var have := Run.stacks(id)
-	var lvl := _lbl("LEVEL %d / %d" % [have + 1, int(d.get("max", 1))] if int(d.get("max", 1)) > 1 else "", 15, Color(1, 1, 1, 0.55))
+	var have := Run.stacks(Upgrades.base_id(id))
+	var mx := int(d.get("max", 1))
+	var lvl_txt := ""
+	if mx >= 20:
+		lvl_txt = "OWNED: %d" % have if have > 0 else "NEW"
+	elif mx > 1:
+		lvl_txt = "LEVEL %d / %d" % [have + 1, mx]
+	var lvl := _lbl(lvl_txt, 15, Color(1, 1, 1, 0.55))
 	v.add_child(lvl)
 
+	if Upgrades.rarity_of(id) == "legendary":
+		sb.shadow_size = 14
+		sb.set_border_width_all(5)
+		var glow := panel.create_tween().set_loops()
+		glow.tween_property(sb, "shadow_color:a", 0.8, 0.5)
+		glow.tween_property(sb, "shadow_color:a", 0.25, 0.5)
 	panel.resized.connect(func(): panel.pivot_offset = panel.size * 0.5)
 	panel.mouse_entered.connect(func(): _hover(panel, sb, true))
 	panel.mouse_exited.connect(func(): _hover(panel, sb, false))
@@ -172,5 +225,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: pick(0)
 			KEY_2: pick(1)
 			KEY_3: pick(2)
+			KEY_R: reroll()
 	# swallow everything else (Esc must not open the pause menu while choosing)
 	get_viewport().set_input_as_handled()

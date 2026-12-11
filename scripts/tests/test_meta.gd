@@ -44,7 +44,7 @@ func _phase_run() -> int:
 	Run.difficulty = 4
 	d.start_round(3)
 	d.queue.clear()
-	var want := (1.0 + 2 * 0.02) * 1.8
+	var want := (1.0 + 2 * 0.025) * 1.8
 	_check("brutal multiplies enemy damage", absf(Tuning.enemy_damage_mult - want) < 0.001, "%.3f vs %.3f" % [Tuning.enemy_damage_mult, want])
 	_check("brutal raises enemy hp/speed", Tuning.enemy_hp_mult > 1.07 * 1.3 and Tuning.enemy_speed_mult > 1.0 * 1.19)
 	_check("brutal elites act 6 rounds later", Run.elite_round(3) == 9)

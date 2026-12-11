@@ -26,7 +26,7 @@ var _hp_label: Label
 var _pip_bgs: Array[ColorRect] = []
 var _pips: Array[ColorRect] = []
 # upgrades
-var _up_row: HBoxContainer
+var _up_row: HFlowContainer
 var _up_sig := ""
 # round
 var _round_label: Label
@@ -40,6 +40,9 @@ var _feed_labels: Array[Label] = []
 # weapon
 var _weapon_bg: ColorRect
 var _weapon_label: Label
+var _selector: WeaponSelector
+const UP_ROW_W := 560.0
+var _up_rows := 1
 var _seg_pips: Array[ColorRect] = []
 var _cont_bar_bg: ColorRect
 var _cont_bar: ColorRect
@@ -49,6 +52,7 @@ var _slot_sig := ""
 var _crosshair: Control
 var _charge_bar: ColorRect
 var _hit_marker := 0.0
+var _head_marker := 0.0   # gold hit marker on headshots (0.4.1)
 var _kill_marker := 0.0
 var _msg: Label
 var _msg_time := 0.0
@@ -105,8 +109,10 @@ func _ready() -> void:
 	_hp_label = _label("100", 22, _hp_bg)
 	_hp_label.position = Vector2(12, 3)
 
-	_up_row = HBoxContainer.new()
-	_up_row.add_theme_constant_override("separation", 4)
+	_up_row = HFlowContainer.new()   # 0.6.0: many upgrades -> wraps upward
+	_up_row.add_theme_constant_override("h_separation", 3)
+	_up_row.add_theme_constant_override("v_separation", 3)
+	_up_row.size = Vector2(UP_ROW_W, 30)
 	_up_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_up_row)
 
@@ -144,6 +150,14 @@ func _ready() -> void:
 	_slot_row.add_theme_constant_override("separation", 4)
 	_slot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_slot_row)
+
+	# --- weapon wheel / variant strip / switch toast (0.4.1)
+	var sel_layer := CanvasLayer.new()
+	sel_layer.layer = 6      # above every HUD element (enemy tags, overlay)
+	add_child(sel_layer)
+	_selector = WeaponSelector.new()
+	_selector.name = "WeaponSelector"
+	sel_layer.add_child(_selector)
 
 	# --- crosshair + charge bar
 	_crosshair = Control.new()
@@ -227,13 +241,13 @@ func _rebuild_upgrades() -> void:
 		seen.append(id)
 		var d: Dictionary = Upgrades.def(id)
 		var sq := ColorRect.new()
-		sq.custom_minimum_size = Vector2(34, 34)
+		sq.custom_minimum_size = Vector2(28, 28)
 		sq.color = Upgrades.color(id).darkened(0.35)
 		sq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := Label.new()
 		var n := Run.stacks(id)
 		l.text = d.get("abbr", "?") + ("\n" + str(n) if n > 1 else "")
-		l.add_theme_font_size_override("font_size", 12 if n > 1 else 14)
+		l.add_theme_font_size_override("font_size", 10 if n > 1 else 12)
 		l.add_theme_constant_override("line_spacing", -4)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -242,6 +256,8 @@ func _rebuild_upgrades() -> void:
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
 		sq.add_child(l)
 		_up_row.add_child(sq)
+	_up_rows = maxi(1, int(ceil(seen.size() * 31.0 / UP_ROW_W)))
+	_up_row.size = Vector2(UP_ROW_W, _up_rows * 31)
 
 func _rebuild_slots(slots: Array) -> void:
 	var sig := ""
@@ -270,6 +286,26 @@ func _rebuild_slots(slots: Array) -> void:
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
 		box.add_child(l)
 		_slot_row.add_child(box)
+	var hint := Label.new()
+	hint.text = " [%s] WHEEL" % _action_key("weapon_wheel")
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_constant_override("outline_size", 3)
+	hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	hint.modulate = Color(1, 1, 1, 0.6)
+	hint.custom_minimum_size = Vector2(0, 30)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_slot_row.add_child(hint)
+
+static func _action_key(action: String) -> String:
+	if not InputMap.has_action(action):
+		return "?"
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			var kc: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
+			return OS.get_keycode_string(kc)
+		if ev is InputEventMouseButton:
+			return "MOUSE %d" % ev.button_index
+	return "?"
 
 func _set_segments(n: int) -> void:
 	while _seg_pips.size() < n:
@@ -283,10 +319,10 @@ func _layout(vp: Vector2) -> void:
 	_hp_bg.position = Vector2(30, vp.y - 90)
 	for i in _pip_bgs.size():
 		_pip_bgs[i].position = Vector2(30 + i * (_pip_bgs[i].size.x + 9), vp.y - 48)
-	_up_row.position = Vector2(30, vp.y - 134)
+	_up_row.position = Vector2(30, vp.y - 134 - (_up_rows - 1) * 31)
 	_style_bg.position = Vector2(vp.x - 310, 140)
 	_weapon_bg.position = Vector2(vp.x - 360, vp.y - 92)
-	_slot_row.position = Vector2(vp.x - 360, vp.y - 128)
+	_slot_row.position = Vector2(vp.x - 360 - 90, vp.y - 128)
 	_crosshair.position = vp * 0.5
 	_charge_bar.position = vp * 0.5 + Vector2(-30, 26)
 	_msg.position = Vector2(vp.x * 0.5 - 450, vp.y * 0.18)
@@ -298,6 +334,7 @@ func _process(delta: float) -> void:
 		return
 	var vp := get_viewport().get_visible_rect().size
 	_layout(vp)
+	_selector.player = player
 	_process_030(delta, vp)
 
 	# health
@@ -393,6 +430,7 @@ func _process(delta: float) -> void:
 	_vignette.color.a = maxf(0.0, _vignette.color.a - delta * 1.2)
 	_heal_flash.color.a = maxf(0.0, _heal_flash.color.a - delta * 0.8)
 	_hit_marker = maxf(0.0, _hit_marker - delta * 6.0)
+	_head_marker = maxf(0.0, _head_marker - delta * 4.0)
 	_kill_marker = maxf(0.0, _kill_marker - delta * 3.0)
 	_crosshair.queue_redraw()
 	var ch = player.weapons.get("charge")
@@ -478,6 +516,8 @@ func boss_bar_visible() -> bool:
 
 func _on_enemy_hit(e: Node, info: Dictionary) -> void:
 	_hit_marker = 1.0
+	if info.get("head", false) and EnemyBase.is_player_source(info.get("source", "")):
+		_head_marker = 1.0
 	if e != null and is_instance_valid(e):
 		_last_hit[e.get_instance_id()] = _t
 	if not info.has("final") or not EnemyBase.is_player_source(info.get("source", "")):
@@ -491,14 +531,20 @@ func _on_enemy_hit(e: Node, info: Dictionary) -> void:
 	var head: bool = info.get("head", false)
 	var col := Color(1, 1, 1)
 	var sc := 1.0
-	if head:
+	if info.get("crit", false):
+		col = Color(1.0, 0.25, 0.2)
+		sc = 1.5
+	elif info.get("proc", false):
+		col = Color(0.75, 0.6, 1.0)
+		sc = 0.85
+	elif head:
 		col = Color(1.0, 0.85, 0.2)
 		sc = 1.25
 	elif amount >= 3.0:
 		col = Color(1.0, 0.5, 0.15)
 		sc = 1.35
 	var pos: Vector3 = info.get("point", e.global_position + Vector3.UP if is_instance_valid(e) else Vector3.ZERO)
-	var txt := str(int(round(amount * 10.0))) + ("!" if head else "")
+	var txt := str(int(round(amount * 10.0))) + ("!!" if info.get("crit", false) else ("!" if head else ""))
 	numbers.append({"pos": pos, "text": txt, "color": col, "t": 0.0, "scale": sc,
 		"drift": Vector2(randf_range(-45, 45), randf_range(-25, 5)), "off": Vector2(randf_range(-12, 12), randf_range(-14, 6))})
 	while numbers.size() > MAX_NUMBERS:
@@ -686,6 +732,8 @@ func _draw_crosshair() -> void:
 	var g: float = float(setting("crosshair_gap", 5.0)) * k
 	if _hit_marker > 0.0 or _kill_marker > 0.0:
 		var col := Color(1, 0.2, 0.1, _kill_marker) if _kill_marker > 0.0 else Color(1, 1, 1, _hit_marker)
-		var s := (14.0 + 6.0 * _kill_marker) * k
+		if _head_marker > 0.0 and _kill_marker <= 0.0:
+			col = Color(1.0, 0.85, 0.2, maxf(_hit_marker, _head_marker))
+		var s := (14.0 + 6.0 * maxf(_kill_marker, _head_marker * 0.6)) * k
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			_crosshair.draw_line(d.normalized() * (g + 3.0), d.normalized() * (g + s), col, 2.5)

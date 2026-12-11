@@ -112,7 +112,7 @@ func physics_tick(_delta: float, can_fire: bool) -> void:
 	if recharge <= 0.0 and not _ready_played:
 		_ready_played = true
 		Sfx.play("rail_charge", -4.0, 0.0)
-	if can_fire and Input.is_action_just_pressed("fire") and recharge <= 0.0:
+	if can_fire and recharge <= 0.0 and mgr.take_fire():
 		_fire()
 
 func visual_tick(delta: float) -> void:

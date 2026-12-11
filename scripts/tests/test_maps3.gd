@@ -2,7 +2,8 @@ extends Node
 ## 0.3.0 reshaping arenas: every map goes through every layout; nav, spawns and crush-safety per layout.
 ## Suite: --suite=maps3 --map=res://scripts/tests/empty_map.gd --no-rounds
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
 
 var main: Node
 var failures := 0

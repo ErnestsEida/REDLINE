@@ -3,11 +3,11 @@ extends EnemyBase
 ## buzzes (glowing eyes) and dive-bites, then retreats. 0.5 hp: anything kills it.
 ## Registry spawns one; it brings 2 pack mates with it (mates never spawn more).
 
-const WINDUP := 0.35
-const DIVE_SPEED := 18.0
-const DIVE_TIME := 0.6
-const BITE_DAMAGE := 8.0
-const ORBIT_R := 5.5
+var WINDUP := 0.35
+var DIVE_SPEED := 18.0
+var DIVE_TIME := 0.6
+var BITE_DAMAGE := 8.0
+var ORBIT_R := 5.5
 
 static var _spawning_mates := false
 

@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(e) and not e.dead and not _hits.has(e):
 				_hits[e] = HIT_COOLDOWN
 				var head: bool = col.get_meta("head", false)
-				e.take_damage({"amount": damage * (1.5 if head else 1.0), "point": res["position"],
+				e.take_damage({"amount": damage, "point": res["position"],
 					"dir": velocity.normalized(), "head": head, "source": "nail",
 					"stagger": burning,
 					"airborne": Game.player != null and Game.player.is_airborne()})

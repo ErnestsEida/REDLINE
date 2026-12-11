@@ -101,7 +101,7 @@ func detonate(shot: bool) -> void:
 	var mult := (Tuning.core_shot_mult if shot else 1.0) * (1.0 + 0.3 * lv)
 	if shot:
 		Events.style_event.emit("DETONATED", 120.0)
-	Explosion.explode(global_position, Tuning.explosion_radius * (1.0 + 0.15 * lv) * (1.0 + ((Tuning.core_shot_mult if shot else 1.0) - 1.0) * 0.5),
+	Explosion.explode(global_position, Tuning.explosion_radius * Tuning.rocket_radius_mult * (1.0 + 0.15 * lv) * (1.0 + ((Tuning.core_shot_mult if shot else 1.0) - 1.0) * 0.5),
 		DAMAGE * mult, Tuning.explosion_self_damage, Tuning.explosion_knockback,
 		"explosion", Color(1.0, 0.5, 0.15) if not shot else Color(1.0, 0.9, 0.3))
 	queue_free()

@@ -2,6 +2,10 @@
 (Project renamed from Megakill to REDLINE on 2026-12-02.)
 See `exports/vX.Y.Z/NOTES.md` for the full notes of each build.
 
+- **0.7.0**: bosses The Broodmother + The Archon; 13 new enemy types (26 total); beaten bosses return in the regular mob rotation
+- **0.6.0**: upgrade after every round; Common/Rare/Epic/Legendary tiers (stat cards roll a tier, odds climb with round + Luck); 20+ new cards incl. crits, luck, greed, armor and Risk-of-Rain style procs (Tinder, Arc Coil, Gasoline, Echo, Overkill, Warcry, Orbiting Blades, Death Nova, Wrath of Heaven, Executioner, Hydra, Overdrive, Undying); reroll; steeper late enemy scaling; co-op pick race fix
+- **0.5.0**: two big new maps (Drowned City, Sky Temple), random map order every run, round 16+ map events (Rockfall, Enchanting Rays, Hellfire Beams, Blood Moon, Low Gravity)
+- **0.4.1**: weapon wheel (hold Q) + variant strip + switch toast, headshot damage for every weapon (gold hit marker), bigger forgiving hitboxes, bigger rocket blasts, fire input buffering, LAN server finder table (difficulty, map/round, live ping, sortable)
 - **0.4.0**: LAN co-op for up to 4 players (LAN discovery + direct IP, lobby, synced enemies/bosses/rounds/arenas, per-player upgrades and shop, downed/revive, portal countdown, co-op HUD, team run-over), renamed to REDLINE, Windows/Linux/macOS builds
 - **0.3.0**: grappling hook, Knuckleblaster, projectile boost, weapon variants + 18 weapon cards, freshness, 3 bosses, reshaping arenas, portal shop, difficulty, high scores + daily run, practice room, gore/decals, announcer, rebinding/crosshair/graphics settings
 - **0.2.0**: 13 animated enemy types with their own sounds, endlessly scaling elite modifiers, momentum (dash-slide, slide-jump), slam nerf, upgrade + portal every 5 rounds, guaranteed weapon-unlock card

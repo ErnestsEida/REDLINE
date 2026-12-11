@@ -3,11 +3,11 @@ extends EnemyBase
 ## raises its claws (glow + sound) and releases two slow HOMING orbs. Orbs are parryable.
 ## Sometimes blinks away right after being hit.
 
-const WINDUP := 0.8
-const ORB_SPEED := 9.0
-const ORB_DAMAGE := 20.0
-const BLINK_MIN := 8.0
-const BLINK_MAX := 14.0
+var WINDUP := 0.8
+var ORB_SPEED := 9.0
+var ORB_DAMAGE := 20.0
+var BLINK_MIN := 8.0
+var BLINK_MAX := 14.0
 
 ## Slow orb that steers toward the player for a while (still a normal parryable projectile).
 const HomingOrb := preload("res://scripts/enemies/homing_orb.gd")

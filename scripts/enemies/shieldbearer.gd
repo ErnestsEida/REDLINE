@@ -5,12 +5,12 @@ extends EnemyBase
 ##  - Shield bash: braces (shield + visor glow = parry window), then charges. Parrying the bash
 ##    staggers it and knocks the shield aside for a few seconds.
 
-const BASH_RANGE := 7.5
-const WINDUP := 0.7
-const CHARGE_TIME := 0.5
-const CHARGE_SPEED := 15.0
-const BASH_DAMAGE := 30.0
-const SHIELD_DOWN_TIME := 2.5
+var BASH_RANGE := 7.5
+var WINDUP := 0.7
+var CHARGE_TIME := 0.5
+var CHARGE_SPEED := 15.0
+var BASH_DAMAGE := 30.0
+var SHIELD_DOWN_TIME := 2.5
 ## Sources that ignore the shield.
 const BREAKERS := ["knuckle", "explosion", "core_shot", "rocket", "rocket_blast", "volatile", "drone_blast", "rail",
 	"railcannon", "parry", "slam", "void", "test", "bloater", "mortar", "lava"]

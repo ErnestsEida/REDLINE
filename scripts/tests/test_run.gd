@@ -76,7 +76,12 @@ func _phase_rounds() -> int:
 	var cleared := [0]
 	Events.round_cleared.connect(func(_n): cleared[0] += 1)
 	await _clear_round()
-	_check("killing everything clears the round", cleared[0] == 1 and d.state == "breather")
+	await _secs(0.3)
+	_check("killing everything clears the round + opens an upgrade (every round)", cleared[0] == 1 and d.upgrade_screen != null and get_tree().paused)
+	if d.upgrade_screen:
+		d.upgrade_screen.pick(0)
+	await _frames(3)
+	_check("after the round-1 pick -> breather", d.state == "breather" and not get_tree().paused)
 	_check("round 2 follows after breather", await _wait_state("fighting", 5.0) and Run.round == 2)
 
 	# composition scales
@@ -96,6 +101,10 @@ func _phase_rounds() -> int:
 
 	# ---- round 5 -> upgrade screen
 	await _clear_round()
+	await _secs(0.3)
+	if d.upgrade_screen:
+		d.upgrade_screen.pick(0)
+	await _frames(3)
 	Run.round = 4
 	d.breather_left = 0.0
 	await _wait_state("fighting", 2.0)
@@ -114,36 +123,38 @@ func _phase_rounds() -> int:
 		d.upgrade_screen.pick(0)
 	await get_tree().process_frame
 	await _frames(2)
-	_check("picking unpauses and records upgrade", not get_tree().paused and Run.stacks(picked_id) == 1, picked_id)
+	_check("picking unpauses and records upgrade", not get_tree().paused and Run.stacks(Upgrades.base_id(picked_id)) >= 1, picked_id)
 	_check("round 5: after upgrade -> portal opens", d.state == "portal" and get_tree().get_nodes_in_group("portal").size() == 1)
 	_check("upgrade offers include a weapon unlock while weapons are locked",
 		offers.any(func(o): return str(o).begins_with("unlock_")), str(offers))
 
-	# upgrade effects
+	# upgrade effects (0.6.0: tiered, additive)
 	var dmg0 := Run.damage_base
-	Upgrades.apply("damage", main.player)
+	Upgrades.apply("damage#0", main.player)
 	await _frames(2)
-	_check("Hollow Points raises damage", absf(Run.damage_base - dmg0 * 1.15) < 0.001 and Tuning.player_damage_mult >= dmg0 * 1.15 - 0.001,
+	_check("Hollow Points (common) +6% damage", absf(Run.damage_base - (dmg0 + 0.06)) < 0.001 and Tuning.player_damage_mult >= dmg0 + 0.06 - 0.001,
 		"%.3f" % Tuning.player_damage_mult)
+	var dmg1 := Run.damage_base
+	Upgrades.apply("damage#3", main.player)
+	_check("legendary tier = 4x the effect", absf(Run.damage_base - (dmg1 + 0.24)) < 0.001, "%.3f" % Run.damage_base)
 	var hp0 := Tuning.max_hp
-	Upgrades.apply("maxhp", main.player)
-	_check("Iron Heart raises max HP", Tuning.max_hp == hp0 + 20.0)
+	Upgrades.apply("maxhp#1", main.player)
+	_check("Iron Heart (rare) raises max HP by 8 x 1.6", absf(Tuning.max_hp - (hp0 + 12.8)) < 0.01)
 	var st0 := Tuning.stamina_max
 	Upgrades.apply("stamina", main.player)
 	_check("Extra Gear adds a stamina pip", Tuning.stamina_max == st0 + 1.0 and main.player.stamina == Tuning.stamina_max)
 	_check("weapon unlock offered only if weapon exists",
 		Upgrades.is_eligible("unlock_nailgun", main.player) == ("nailgun" in main.player.weapons.WEAPON_IDS and not main.player.weapons.is_unlocked("nailgun")))
-	for i in 3:
-		Upgrades.apply("damage", main.player)
-	Upgrades.apply("damage", main.player)
-	_check("max stacks respected", not Upgrades.is_eligible("damage", main.player))
+	Upgrades.apply("pockets", main.player)
+	Upgrades.apply("pockets", main.player)
+	_check("max stacks respected", not Upgrades.is_eligible("pockets", main.player))
 	var many := true
 	for i in 30:
 		var r: Array = Upgrades.roll(main.player, 3)
-		if "damage" in r:
+		if r.any(func(o): return Upgrades.base_id(o) == "pockets"):
 			many = false
 	_check("maxed upgrades are never offered", many)
-	_check("25+ upgrades defined", Upgrades.DEFS.size() >= 25, str(Upgrades.DEFS.size()))
+	_check("45+ upgrades defined", Upgrades.DEFS.size() >= 45, str(Upgrades.DEFS.size()))
 
 	# ---- second wind
 	Upgrades.apply("secondwind", main.player)

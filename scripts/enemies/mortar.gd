@@ -3,11 +3,11 @@ extends EnemyBase
 ## a shell at where you're going to be. A red ring marks the landing zone for the whole flight.
 ## Shells can be parried (punch them when they get close) and become your own explosive shot.
 
-const WINDUP := 0.9
-const KEEP_MIN := 15.0
-const KEEP_MAX := 30.0
-const SHELL_DAMAGE := 28.0
-const BLAST_RADIUS := 3.2
+var WINDUP := 0.9
+var KEEP_MIN := 15.0
+var KEEP_MAX := 30.0
+var SHELL_DAMAGE := 28.0
+var BLAST_RADIUS := 3.2
 
 const Shell := preload("res://scripts/enemies/mortar_shell.gd")
 

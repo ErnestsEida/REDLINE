@@ -3,11 +3,11 @@ extends EnemyBase
 ## then bursts in a big explosion that also hurts other enemies. It ALWAYS explodes when it dies:
 ## pop it early near a crowd for a chain reaction, or punch it while it inflates to knock it away.
 
-const TRIGGER_RANGE := 4.0
-const FUSE := 1.15
-const BLAST_RADIUS := 5.5
-const BLAST_PLAYER_DAMAGE := 35.0
-const BLAST_ENEMY_DAMAGE := 4.0
+var TRIGGER_RANGE := 4.0
+var FUSE := 1.15
+var BLAST_RADIUS := 5.5
+var BLAST_PLAYER_DAMAGE := 35.0
+var BLAST_ENEMY_DAMAGE := 4.0
 
 var _inflate := 0.0
 var _belly: Node3D

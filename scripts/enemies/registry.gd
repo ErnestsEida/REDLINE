@@ -17,6 +17,20 @@ const TYPES := [
 	{"id": "phantom",      "path": "res://scripts/enemies/phantom.gd",      "cost": 4, "first": 8, "weight": 1.0, "flying": false, "max": 2},
 	{"id": "mortar",       "path": "res://scripts/enemies/mortar.gd",       "cost": 4, "first": 9, "weight": 1.0, "flying": false, "max": 2},
 	{"id": "summoner",     "path": "res://scripts/enemies/summoner.gd",     "cost": 5, "first": 10, "weight": 0.8, "flying": false, "max": 1},
+	# ---- 0.7.0 variants (group = spawned together as a pack)
+	{"id": "ghoul",          "path": "res://scripts/enemies/variants/ghoul.gd",          "cost": 2, "first": 6,  "weight": 1.6, "flying": false, "max": 0, "group": 3},
+	{"id": "hornet",         "path": "res://scripts/enemies/variants/hornet.gd",         "cost": 2, "first": 8,  "weight": 1.3, "flying": true,  "max": 0},
+	{"id": "acid_spitter",   "path": "res://scripts/enemies/variants/acid_spitter.gd",   "cost": 3, "first": 7,  "weight": 1.3, "flying": false, "max": 3},
+	{"id": "stalker",        "path": "res://scripts/enemies/variants/stalker.gd",        "cost": 3, "first": 9,  "weight": 1.1, "flying": false, "max": 3},
+	{"id": "detonator",      "path": "res://scripts/enemies/variants/detonator.gd",      "cost": 3, "first": 8,  "weight": 1.1, "flying": false, "max": 3},
+	{"id": "sniper",         "path": "res://scripts/enemies/variants/sniper.gd",         "cost": 4, "first": 11, "weight": 0.9, "flying": false, "max": 2},
+	{"id": "wraith",         "path": "res://scripts/enemies/variants/wraith.gd",         "cost": 4, "first": 12, "weight": 0.9, "flying": false, "max": 2},
+	{"id": "ravager",        "path": "res://scripts/enemies/variants/ravager.gd",        "cost": 5, "first": 12, "weight": 1.0, "flying": false, "max": 2},
+	{"id": "heavy_gunner",   "path": "res://scripts/enemies/variants/heavy_gunner.gd",   "cost": 6, "first": 13, "weight": 0.8, "flying": false, "max": 2},
+	{"id": "warden",         "path": "res://scripts/enemies/variants/warden.gd",         "cost": 6, "first": 14, "weight": 0.7, "flying": false, "max": 1},
+	{"id": "inferno_sentry", "path": "res://scripts/enemies/variants/inferno_sentry.gd", "cost": 6, "first": 15, "weight": 0.7, "flying": false, "max": 1},
+	{"id": "siege_mortar",   "path": "res://scripts/enemies/variants/siege_mortar.gd",   "cost": 7, "first": 16, "weight": 0.6, "flying": false, "max": 1},
+	{"id": "juggernaut",     "path": "res://scripts/enemies/variants/juggernaut.gd",     "cost": 9, "first": 18, "weight": 0.6, "flying": false, "max": 1},
 ]
 
 static func available() -> Array:
@@ -41,7 +55,15 @@ const BOSSES := [
 	{"id": "mirror", "path": "res://scripts/enemies/bosses/mirror.gd", "name": "THE MIRROR"},
 	{"id": "brute_king", "path": "res://scripts/enemies/bosses/brute_king.gd", "name": "THE BRUTE KING"},
 	{"id": "high_priest", "path": "res://scripts/enemies/bosses/high_priest.gd", "name": "THE HIGH PRIEST"},
+	{"id": "broodmother", "path": "res://scripts/enemies/bosses/broodmother.gd", "name": "THE BROODMOTHER"},
+	{"id": "archon", "path": "res://scripts/enemies/bosses/archon.gd", "name": "THE ARCHON"},
 ]
+
+static func boss_by_id(id: String) -> Dictionary:
+	for b in BOSSES:
+		if b["id"] == id:
+			return b
+	return {}
 
 static func bosses_available() -> Array:
 	return BOSSES.filter(func(b): return ResourceLoader.exists(b["path"]))

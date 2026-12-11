@@ -15,6 +15,7 @@ const BLOOD := preload("res://scripts/fx/blood.gd")
 static var GORE: Script = load("res://scripts/fx/gore.gd") if ResourceLoader.exists("res://scripts/fx/gore.gd") else null
 
 var enemy_id := "enemy"
+var sound_id := ""              # 0.7.0 variants reuse their parent's sounds
 var max_hp := 2.0
 var hp := 2.0
 var move_speed := 8.0
@@ -157,10 +158,10 @@ func _add_hitbox(is_head: bool, shape: Shape3D, pos: Vector3) -> void:
 	a.set_meta("head", is_head)
 	var cs := CollisionShape3D.new()
 	if shape is CapsuleShape3D:
-		shape.radius = hit_radius
+		shape.radius = hit_radius * Tuning.hitbox_scale
 		shape.height = maxf(body_height - head_radius * 2.0 + 0.1, hit_radius * 2.0)
 	elif shape is SphereShape3D:
-		shape.radius = (head_radius + 0.05) if head_radius > 0.0 else hit_radius
+		shape.radius = ((head_radius + 0.05) * Tuning.head_hitbox_scale) if head_radius > 0.0 else hit_radius * Tuning.hitbox_scale
 	cs.shape = shape
 	a.add_child(cs)
 	a.position = pos
@@ -210,7 +211,7 @@ func heal_self(amount: float) -> void:
 
 ## Plays "<enemy_id>_<kind>" at the enemy (if that sound exists), else `fallback`.
 func snd(kind: String, volume_db := 0.0, fallback := "") -> void:
-	var name := "%s_%s" % [enemy_id, kind]
+	var name := "%s_%s" % [sound_id if sound_id != "" else enemy_id, kind]
 	var pos := global_position + Vector3.UP * body_height * 0.6
 	if Sfx.has_sound(name):
 		Sfx.play_at(name, pos, volume_db)
@@ -341,15 +342,28 @@ func _set_state(s: String) -> void:
 		_windup_glow = 0.0
 
 # ------------------------------------------------------------------ damage
+## Headshot multiplier per damage source (applied once, centrally; weapons just set info.head).
+const HEAD_MULTS := {"revolver": 2.0, "piercer": 2.0, "sharpshooter": 2.0, "rail": 2.0, "railcannon": 2.0,
+	"nail": 1.75, "nail_burn": 1.75, "shotgun": 1.6, "sawblade": 1.5, "cannonball": 1.5, "punch": 1.5, "knuckle": 1.5}
+
+static func head_mult_for(source: String) -> float:
+	if source in ["revolver", "piercer", "sharpshooter"]:
+		return Tuning.head_mult
+	return HEAD_MULTS.get(source, 1.5)
+
 func take_damage(info: Dictionary) -> void:
 	if dead:
 		return
+	if info.get("head", false) and not info.get("head_applied", false):
+		info = info.duplicate()
+		info["amount"] = float(info.get("amount", 1.0)) * head_mult_for(info.get("source", ""))
+		info["head_applied"] = true
 	if net_puppet:
 		_puppet_take_damage(info)
 		return
 	var amount: float = info.get("amount", 1.0)
 	if is_player_source(info.get("source", "")) and not info.get("premultiplied", false):
-		amount *= Tuning.player_damage_mult
+		amount *= Tuning.player_damage_mult * _crit(info)
 		if Tuning.lifesteal > 0.0 and player != null:
 			player.heal(amount * Tuning.lifesteal * 10.0)
 	amount *= damage_taken_mult
@@ -395,7 +409,14 @@ func stagger_time() -> float:
 ## Damage sources that come from the player (upgrades multiply these).
 const ENEMY_SOURCES := ["husk", "spitter", "brute", "drone", "shockwave", "void", "test", "drone_blast",
 	"leaper", "gunner", "bloater", "sentry", "phantom", "shieldbearer", "swarmer", "summoner", "mortar",
-	"burn", "volatile", "enemy", "lava"]
+	"burn", "volatile", "enemy", "lava", "event"]
+
+## 0.6.0 critical hits (Crit Lens / Sharpened Edge): marks info["crit"], returns the multiplier.
+func _crit(info: Dictionary) -> float:
+	if Tuning.crit_chance > 0.0 and not info.get("proc", false) and randf() < Tuning.crit_chance:
+		info["crit"] = true
+		return Tuning.crit_mult
+	return 1.0
 
 static func is_player_source(src: String) -> bool:
 	return src not in ENEMY_SOURCES
@@ -564,7 +585,7 @@ func _puppet_take_damage(info: Dictionary) -> void:
 		return   # enemy-made damage (explosions etc.) is simulated on the host only
 	var amount: float = info.get("amount", 1.0)
 	if not info.get("premultiplied", false):
-		amount *= Tuning.player_damage_mult
+		amount *= Tuning.player_damage_mult * _crit(info)
 		if Tuning.lifesteal > 0.0 and Game.player != null:
 			Game.player.heal(amount * Tuning.lifesteal * 10.0)
 	var sent := info.duplicate()

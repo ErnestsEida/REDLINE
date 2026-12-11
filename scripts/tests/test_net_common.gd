@@ -45,6 +45,7 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 
 # ---------------------------------------------------------------- message inbox (survives scene reloads)
 func _ready() -> void:
+	Run.fixed_map_order = true   # net scenarios are laid out for Foundry first (0.5.0 shuffles maps)
 	if not Game.has_meta("net_inbox"):
 		Game.set_meta("net_inbox", [])
 	Net.test_message.connect(_on_msg)

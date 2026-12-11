@@ -4,13 +4,13 @@ extends EnemyBase
 ## When hit it changes strafe direction; below half health it backs off harder.
 
 const PROJECTILE := preload("res://scripts/combat/projectile.gd")
-const PREF_MIN := 11.0
-const PREF_MAX := 22.0
-const AIM := 0.75
-const BURST := 4
-const BURST_GAP := 0.13
-const BOLT_SPEED := 38.0
-const BOLT_DAMAGE := 8.0
+var PREF_MIN := 11.0
+var PREF_MAX := 22.0
+var AIM := 0.75
+var BURST := 4
+var BURST_GAP := 0.13
+var BOLT_SPEED := 38.0
+var BOLT_DAMAGE := 8.0
 
 var _cooldown := 1.8
 var _strafe := 1.0

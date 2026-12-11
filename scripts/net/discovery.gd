@@ -30,6 +30,8 @@ var _beacon_t := 0.0
 var _emit_t := 0.0
 var _servers := {}                      # "ip:port" -> server dict + "_seen" (msec)
 var _last_sig := ""
+var info_provider: Callable          # host: refreshed into the beacon every send (round / map change live)
+var _ping_t := 0.0
 
 func _init() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -47,6 +49,7 @@ func advertise(info: Dictionary) -> void:
 	_info = info.duplicate()
 	if _tx == null:
 		_tx = PacketPeerUDP.new()
+		_tx.bind(0)                     # ephemeral port: listeners ping us back on it
 		_tx.set_broadcast_enabled(true)
 	_beacon_t = 0.0   # send right away
 	set_process(true)
@@ -63,6 +66,8 @@ func stop_advertising() -> void:
 	_tx = null
 
 func _send_beacon() -> void:
+	if info_provider.is_valid():
+		_info.merge(info_provider.call(), true)
 	var payload := _info.duplicate()
 	payload["magic"] = MAGIC
 	if not payload.has("version"):
@@ -102,6 +107,7 @@ func servers() -> Array:
 	for k in _servers:
 		var s: Dictionary = _servers[k].duplicate()
 		s.erase("_seen")
+		s.erase("_src")
 		out.append(s)
 	out.sort_custom(func(a, b): return str(a["name"]).naturalnocasecmp_to(str(b["name"])) < 0)
 	return out
@@ -110,8 +116,18 @@ func _receive() -> void:
 	while _rx.get_available_packet_count() > 0:
 		var pkt := _rx.get_packet()
 		var ip := _rx.get_packet_ip()
+		var src_port := _rx.get_packet_port()
 		var data = JSON.parse_string(pkt.get_string_from_utf8())
 		if typeof(data) != TYPE_DICTIONARY or data.get("magic", "") != MAGIC:
+			continue
+		if data.has("pong"):
+			var pk := str(data.get("key", ""))
+			if _servers.has(pk):
+				var ms := Time.get_ticks_msec() - int(data["pong"])
+				var old := int(_servers[pk].get("ping", -1))
+				_servers[pk]["ping"] = ms if old < 0 else int(lerpf(old, ms, 0.5))
+			continue
+		if data.has("ping"):
 			continue
 		var game_port := int(data.get("port", 24565))
 		# the same host reached through broadcast AND loopback: prefer the real LAN address
@@ -140,8 +156,33 @@ func _receive() -> void:
 			"version": ver,
 			"in_game": bool(data.get("in_game", false)),
 			"compatible": version == "" or ver == version,
+			"difficulty": str(data.get("difficulty", "")),
+			"round": int(data.get("round", 0)),
+			"map": str(data.get("map", "")),
+			"ping": int(_servers[key].get("ping", -1)) if _servers.has(key) else -1,
+			"_src": src_port,
 			"_seen": Time.get_ticks_msec(),
 		}
+
+## Listener -> each host's beacon socket: {"ping": msec, "key"}; the host echoes it back as "pong".
+func _send_pings() -> void:
+	for k in _servers:
+		var s: Dictionary = _servers[k]
+		if int(s.get("_src", 0)) <= 0:
+			continue
+		_rx.set_dest_address(str(s["ip"]), int(s["_src"]))
+		_rx.put_packet(JSON.stringify({"magic": MAGIC, "ping": Time.get_ticks_msec(), "key": k}).to_utf8_buffer())
+
+func _answer_pings() -> void:
+	while _tx.get_available_packet_count() > 0:
+		var pkt := _tx.get_packet()
+		var ip := _tx.get_packet_ip()
+		var p := _tx.get_packet_port()
+		var data = JSON.parse_string(pkt.get_string_from_utf8())
+		if typeof(data) != TYPE_DICTIONARY or data.get("magic", "") != MAGIC or not data.has("ping"):
+			continue
+		_tx.set_dest_address(ip, p)
+		_tx.put_packet(JSON.stringify({"magic": MAGIC, "pong": data["ping"], "key": data.get("key", "")}).to_utf8_buffer())
 
 func _expire() -> void:
 	var now := Time.get_ticks_msec()
@@ -155,6 +196,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	if _tx != null:
+		_answer_pings()
 		_beacon_t -= delta
 		if _beacon_t <= 0.0:
 			_beacon_t = BEACON_INTERVAL
@@ -162,6 +204,10 @@ func _process(delta: float) -> void:
 	if _rx != null:
 		_receive()
 		_expire()
+		_ping_t -= delta
+		if _ping_t <= 0.0:
+			_ping_t = 1.0
+			_send_pings()
 		_emit_t -= delta
 		var list := servers()
 		var sig := JSON.stringify(list)

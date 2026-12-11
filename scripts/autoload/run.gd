@@ -16,7 +16,8 @@ extends Node
 ##   round, map_index, loop, active, kills, time, best_rank, upgrades_taken, upgrade_stacks, unlocked_weapons
 ##   MAPS: map script paths, in order (only existing ones are used - see map_paths())
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
 const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const PRACTICE_MAP := "res://scripts/run/practice_map.gd"
@@ -36,6 +37,8 @@ const MAX_SCORES := 10
 
 var round := 0                 # last round that was STARTED (global across maps)
 var map_index := 0
+var event_damage_mult := 1.0
+var defeated_bosses := {}      # 0.7.0: boss id -> round it was beaten (joins the mob rotation)
 var loop := 0                  # how many times all maps were completed
 var active := false
 var kills := 0
@@ -43,6 +46,8 @@ var time := 0.0
 var best_rank := 0
 var upgrades_taken: Array[String] = []     # ids in pick order (duplicates = stacks)
 var upgrade_stacks := {}                   # id -> count
+var upgrade_power := {}                    # id -> summed tier multipliers (0.6.0 tiered cards)
+var proc_damage_mult := 1.0                # 0.6.0 Warcry buff (Procs) - folded into Tuning.player_damage_mult
 var unlocked_weapons: Array[String] = []   # extra unlocks on top of the defaults
 var damage_base := 1.0                     # stat upgrades write here; frenzy multiplies on top
 var second_winds := 0
@@ -82,8 +87,33 @@ func map_paths() -> Array:
 func current_map_path() -> String:
 	if practice and ResourceLoader.exists(PRACTICE_MAP):
 		return PRACTICE_MAP
+	var order := map_order(loop)
+	return order[map_index % order.size()]
+
+## 0.5.0: random map rotation. Every loop is a fresh shuffle of all maps (each map once per loop),
+## derived from the run seed (co-op peers share it, daily runs are reproducible). A new loop never
+## starts with the map the previous loop ended on.
+var fixed_map_order := false   # tests: maps in MAPS order
+
+func map_order(l: int) -> Array:
 	var maps := map_paths()
-	return maps[map_index % maps.size()]
+	if fixed_map_order:
+		return maps
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "map_order", l]) & 0x7fffffff
+	var order := maps.duplicate()
+	for i in range(order.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var t = order[i]
+		order[i] = order[j]
+		order[j] = t
+	if l > 0 and order.size() > 1:
+		var prev_last = map_order(l - 1)[-1]
+		if order[0] == prev_last:
+			var k := r.randi_range(1, order.size() - 1)
+			order[0] = order[k]
+			order[k] = prev_last
+	return order
 
 ## Resets everything for a fresh run. Does NOT change scene (see start_new_run).
 func reset_state() -> void:
@@ -109,6 +139,8 @@ func reset_state() -> void:
 	rng.seed = seed_value
 	seed(seed_value)
 	round = 0
+	event_damage_mult = 1.0
+	defeated_bosses.clear()
 	map_index = 0
 	loop = 0
 	kills = 0
@@ -116,6 +148,8 @@ func reset_state() -> void:
 	best_rank = 0
 	upgrades_taken.clear()
 	upgrade_stacks.clear()
+	upgrade_power.clear()
+	proc_damage_mult = 1.0
 	unlocked_weapons.clear()
 	damage_base = 1.0
 	second_winds = 0
@@ -260,9 +294,10 @@ func _change_scene(path: String) -> void:
 func stacks(id: String) -> int:
 	return upgrade_stacks.get(id, 0)
 
-func add_upgrade(id: String) -> void:
+func add_upgrade(id: String, power := 1.0) -> void:
 	upgrades_taken.append(id)
 	upgrade_stacks[id] = stacks(id) + 1
+	upgrade_power[id] = float(upgrade_power.get(id, 0.0)) + power
 
 ## Re-applies per-player state to a freshly spawned player (map change / restart).
 func apply_to_player(player: Node) -> void:
@@ -292,11 +327,11 @@ func _process(delta: float) -> void:
 			_style_last_total = 0.0
 		var t: float = style.total_style
 		if t > _style_last_total:
-			style_points += t - _style_last_total
+			style_points += (t - _style_last_total) * Tuning.style_gain
 			style_earned += t - _style_last_total
 		_style_last_total = t
 	# Blood Frenzy: +8% damage per style rank per stack
-	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy"))
+	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy")) * event_damage_mult * proc_damage_mult
 
 func _on_enemy_killed(_e: Node, info: Dictionary) -> void:
 	if not active:

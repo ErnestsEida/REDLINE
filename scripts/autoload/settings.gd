@@ -69,6 +69,7 @@ const REBINDABLE := [
 	["weapon_5", "ROCKET LAUNCHER", "WEAPONS"],
 	["weapon_next", "NEXT WEAPON", "WEAPONS"],
 	["weapon_prev", "PREVIOUS WEAPON", "WEAPONS"],
+	["weapon_wheel", "WEAPON WHEEL (HOLD)", "WEAPONS"],
 	["restart", "RESTART", "SYSTEM"],
 	["pause", "PAUSE", "SYSTEM"],
 ]

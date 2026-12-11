@@ -3,17 +3,17 @@ extends EnemyBase
 ## line + rising whine) and fires a sweeping beam that turns toward you at a limited rate - outrun it,
 ## jump it or break line of sight. Armored shell (35% damage); its glowing core on top takes full damage.
 
-const DEPLOY := 1.1
-const CHARGE := 1.0
-const FIRE := 1.7
-const COOLDOWN_MIN := 2.2
-const COOLDOWN_MAX := 3.2
-const TURN_RATE := 38.0         # deg/s while firing
-const TRACK_RATE := 120.0       # deg/s while idle
-const BEAM_DAMAGE := 12.0       # per tick
-const BEAM_TICK := 0.25
-const BEAM_RANGE := 70.0
-const SHELL_ARMOR := 0.35
+var DEPLOY := 1.1
+var CHARGE := 1.0
+var FIRE := 1.7
+var COOLDOWN_MIN := 2.2
+var COOLDOWN_MAX := 3.2
+var TURN_RATE := 38.0         # deg/s while firing
+var TRACK_RATE := 120.0       # deg/s while idle
+var BEAM_DAMAGE := 12.0       # per tick
+var BEAM_TICK := 0.25
+var BEAM_RANGE := 70.0
+var SHELL_ARMOR := 0.35
 
 var _aim := Vector3.FORWARD     # world aim direction of the barrel
 var _cooldown := 1.0

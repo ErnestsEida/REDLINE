@@ -112,7 +112,7 @@ func on_unequip() -> void:
 	ball_charge = 0.0
 
 func physics_tick(delta: float, can_fire: bool) -> void:
-	if can_fire and Input.is_action_just_pressed("fire") and _fire_cd <= 0.0:
+	if can_fire and _fire_cd <= 0.0 and mgr.take_fire():
 		_fire()
 	if variant == 1:
 		_update_cannonball(delta, can_fire)

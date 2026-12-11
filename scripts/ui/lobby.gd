@@ -43,6 +43,11 @@ var _diff_seg: HBoxContainer
 var _diff_desc: Label
 var _server_list: VBoxContainer
 var _searching: Label
+var _server_head: HBoxContainer
+var _server_count: Label
+var _sort_key := "ping"
+var _sort_desc := false
+var _selected_server := ""
 var _ip_edit: LineEdit
 var _room_title: Label
 var _room_info: Label
@@ -57,7 +62,7 @@ func _ready() -> void:
 	if net == null:
 		net = get_node_or_null("/root/Net")
 	name = "LobbyPanel" if name == "" else name
-	custom_minimum_size = Vector2(900, 0)
+	custom_minimum_size = Vector2(1040, 0)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -281,9 +286,37 @@ func host_lobby() -> void:
 
 # ------------------------------------------------------------------ join
 func _build_join(box: VBoxContainer) -> void:
-	var l := UiTheme.label("GAMES ON YOUR NETWORK", 26)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	box.add_child(top)
+	var l := UiTheme.label("SERVER FINDER", 26)
 	l.add_theme_font_override("font", UiTheme.title_font())
-	box.add_child(l)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(l)
+	_server_count = UiTheme.label("", 16, UiTheme.TEXT_DIM)
+	top.add_child(_server_count)
+	var rb := UiTheme.button("REFRESH", refresh_servers, 150)
+	rb.name = "RefreshServers"
+	top.add_child(rb)
+	# header row (click to sort)
+	_server_head = HBoxContainer.new()
+	_server_head.add_theme_constant_override("separation", 0)
+	box.add_child(_server_head)
+	for c in SERVER_COLS:
+		var hb := Button.new()
+		hb.flat = true
+		hb.text = c[1]
+		hb.custom_minimum_size = Vector2(c[2], 30)
+		hb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		hb.add_theme_font_size_override("font_size", 15)
+		hb.focus_mode = Control.FOCUS_NONE
+		if c[0] != "":
+			var key: String = c[0]
+			hb.pressed.connect(func(): _sort_by(key))
+		else:
+			hb.disabled = true
+		_server_head.add_child(hb)
+	box.add_child(UiTheme.rule())
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 250)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -291,9 +324,9 @@ func _build_join(box: VBoxContainer) -> void:
 	_server_list = VBoxContainer.new()
 	_server_list.name = "ServerList"
 	_server_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_server_list.add_theme_constant_override("separation", 6)
+	_server_list.add_theme_constant_override("separation", 2)
 	scroll.add_child(_server_list)
-	_searching = UiTheme.label("SEARCHING", 20, UiTheme.TEXT_DIM)
+	_searching = UiTheme.label("SEARCHING THE LAN...  (HOSTS SHOW UP HERE AUTOMATICALLY)", 18, UiTheme.TEXT_DIM)
 	_searching.name = "Searching"
 
 	box.add_child(UiTheme.rule())
@@ -324,6 +357,45 @@ func _on_servers_found(list: Array) -> void:
 	if page == "join":
 		_fill_servers()
 
+## [sort key, header, width]
+const SERVER_COLS := [["name", "SERVER", 190], ["ip", "ADDRESS", 190], ["players", "PLAYERS", 90],
+	["difficulty", "DIFFICULTY", 120], ["round", "MAP / ROUND", 150], ["ping", "PING", 75],
+	["status", "STATUS", 130], ["", "", 90]]
+
+func refresh_servers() -> void:
+	servers = []
+	_call("stop_discovery")
+	_call("start_discovery")
+	_fill_servers()
+
+func _sort_by(key: String) -> void:
+	if _sort_key == key:
+		_sort_desc = not _sort_desc
+	else:
+		_sort_key = key
+		_sort_desc = key in ["players", "round"]
+	_fill_servers()
+
+static func server_status(s: Dictionary) -> String:
+	if not s.get("compatible", true):
+		return "VERSION " + str(s.get("version", "?")).trim_prefix("megakill-").trim_prefix("redline-")
+	if s.get("in_game", false):
+		return "IN GAME"
+	if int(s.get("players", 1)) >= int(s.get("max", 4)):
+		return "FULL"
+	return ""
+
+func _sort_value(s: Dictionary, key: String) -> Variant:
+	match key:
+		"status":
+			return server_status(s)
+		"ping":
+			var p := int(s.get("ping", -1))
+			return p if p >= 0 else 99999
+		"players", "round":
+			return int(s.get(key, 0))
+	return str(s.get(key, "")).to_lower()
+
 func _fill_servers() -> void:
 	for c in _server_list.get_children():
 		if c != _searching:
@@ -331,32 +403,87 @@ func _fill_servers() -> void:
 	if _searching.get_parent() == null:
 		_server_list.add_child(_searching)
 	_searching.visible = servers.is_empty()
+	var joinable := 0
 	for s in servers:
-		var row := HBoxContainer.new()
-		row.name = "Server_%s" % str(s.get("ip", "")).replace(".", "_")
-		row.add_theme_constant_override("separation", 12)
-		var nm := UiTheme.label(str(s.get("name", "HOST")), 22)
-		nm.add_theme_font_override("font", UiTheme.title_font())
-		nm.custom_minimum_size = Vector2(250, 0)
-		nm.clip_text = true
-		row.add_child(nm)
-		row.add_child(_cell(str(s.get("ip", "")), 180, UiTheme.TEXT_DIM))
-		var full: bool = int(s.get("players", 1)) >= int(s.get("max", 4))
-		row.add_child(_cell("%d / %d" % [int(s.get("players", 1)), int(s.get("max", 4))], 80, UiTheme.RED_HOT if full else UiTheme.TEXT))
-		var why := ""
-		if not s.get("compatible", true):
-			why = "VERSION " + str(s.get("version", "?")).trim_prefix("megakill-").trim_prefix("redline-")
-		elif s.get("in_game", false):
-			why = "IN GAME"
-		elif full:
-			why = "FULL"
-		row.add_child(_cell(why if why != "" else "OPEN", 140, UiTheme.RED_HOT if why != "" else Color(0.55, 1.0, 0.6)))
+		if server_status(s) == "":
+			joinable += 1
+	_server_count.text = "%d FOUND  -  %d OPEN" % [servers.size(), joinable] if not servers.is_empty() else ""
+	# header arrows
+	for i in SERVER_COLS.size():
+		var hb: Button = _server_head.get_child(i)
+		var c: Array = SERVER_COLS[i]
+		hb.text = c[1] + ((" v" if _sort_desc else " ^") if c[0] == _sort_key and c[0] != "" else "")
+		hb.add_theme_color_override("font_color", UiTheme.RED_HOT if c[0] == _sort_key else UiTheme.TEXT_DIM)
+	var list := servers.duplicate()
+	var key := _sort_key
+	var desc := _sort_desc
+	list.sort_custom(func(a, b):
+		var va = _sort_value(a, key)
+		var vb = _sort_value(b, key)
+		if va == vb:
+			return str(a.get("name", "")) < str(b.get("name", ""))
+		return (va > vb) if desc else (va < vb))
+	var idx := 0
+	for s in list:
+		var why := server_status(s)
+		var skey := "%s:%s" % [s.get("ip", ""), s.get("port", "")]
+		var bg := PanelContainer.new()
+		bg.name = "Server_%s" % str(s.get("ip", "")).replace(".", "_")
+		var sb := StyleBoxFlat.new()
+		var sel := skey == _selected_server
+		sb.bg_color = Color(0.55, 0.1, 0.05, 0.6) if sel else (Color(1, 1, 1, 0.05) if idx % 2 == 0 else Color(0, 0, 0, 0.2))
+		sb.content_margin_top = 4
+		sb.content_margin_left = 4
+		sb.content_margin_bottom = 4
+		if sel:
+			sb.border_color = UiTheme.RED_HOT
+			sb.border_width_left = 3
+		bg.add_theme_stylebox_override("panel", sb)
+		bg.mouse_filter = Control.MOUSE_FILTER_STOP
 		var ip := str(s.get("ip", ""))
-		var b := UiTheme.button("JOIN", func(): join_ip(ip), 120)
+		bg.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				if ev.double_click and why == "":
+					join_ip(ip)
+				else:
+					_selected_server = skey
+					_fill_servers())
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.add_child(row)
+		var nm := _cell(str(s.get("name", "HOST")), SERVER_COLS[0][2], UiTheme.TEXT)
+		nm.add_theme_font_override("font", UiTheme.title_font())
+		nm.add_theme_font_size_override("font_size", 21)
+		row.add_child(nm)
+		var addr := ip
+		if int(s.get("port", 24565)) != 24565:
+			addr += ":%d" % int(s.get("port", 24565))
+		var ac := _cell(addr, SERVER_COLS[1][2], UiTheme.TEXT_DIM)
+		ac.add_theme_font_size_override("font_size", 16)
+		row.add_child(ac)
+		var full: bool = int(s.get("players", 1)) >= int(s.get("max", 4))
+		row.add_child(_cell("%d / %d" % [int(s.get("players", 1)), int(s.get("max", 4))], SERVER_COLS[2][2], UiTheme.RED_HOT if full else UiTheme.TEXT))
+		var dn := str(s.get("difficulty", ""))
+		var dcol := UiTheme.TEXT
+		var di := DIFF_NAMES.find(dn)
+		if di >= 0:
+			dcol = DIFF_COLORS[di]
+		row.add_child(_cell(dn if dn != "" else "-", SERVER_COLS[3][2], dcol))
+		var where := "LOBBY"
+		if s.get("in_game", false):
+			where = ("%s  R%d" % [str(s.get("map", "")), int(s.get("round", 0))]).strip_edges()
+		row.add_child(_cell(where, SERVER_COLS[4][2], UiTheme.TEXT_DIM))
+		var ping := int(s.get("ping", -1))
+		var pcol := Color(0.55, 1.0, 0.6) if ping < 30 else (Color(1.0, 0.85, 0.4) if ping < 80 else UiTheme.RED_HOT)
+		row.add_child(_cell(("%d ms" % ping) if ping >= 0 else "...", SERVER_COLS[5][2], pcol if ping >= 0 else UiTheme.TEXT_DIM))
+		row.add_child(_cell(why if why != "" else "OPEN", SERVER_COLS[6][2], UiTheme.RED_HOT if why != "" else Color(0.55, 1.0, 0.6)))
+		var b := UiTheme.button("JOIN", func(): join_ip(ip), SERVER_COLS[7][2])
 		b.name = "JoinServer"
 		b.disabled = why != ""
 		row.add_child(b)
-		_server_list.add_child(row)
+		_server_list.add_child(bg)
+		idx += 1
 
 func _cell(text: String, w: float, col: Color) -> Label:
 	var l := UiTheme.label(text, 19, col)

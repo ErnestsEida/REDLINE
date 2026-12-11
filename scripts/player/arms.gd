@@ -562,8 +562,11 @@ func _projectile_boost() -> void:
 				var e: Node = col.get_meta("enemy")
 				if is_instance_valid(e) and not e.dead:
 					if not per_enemy.has(e):
-						per_enemy[e] = [0.0, end, dir]
-					per_enemy[e][0] += BOOST_PELLET_DAMAGE
+						per_enemy[e] = [0.0, end, dir, false]
+					var hm: float = EnemyBase.head_mult_for("shotgun") if col.get_meta("head", false) else 1.0
+					per_enemy[e][0] += BOOST_PELLET_DAMAGE * hm
+					if hm > 1.0:
+						per_enemy[e][3] = true
 		if i % 2 == 0:
 			WeaponNet.tracer(eye + fwd * 0.6 + cam_basis.y * -0.15, end, Color(1.0, 0.95, 0.5), 0.05, 0.12)
 	for e in per_enemy:
@@ -573,6 +576,7 @@ func _projectile_boost() -> void:
 		var d: Vector3 = per_enemy[e][2]
 		e.knockback(d * (10.0 + total * 4.0) + Vector3.UP * 4.0)
 		e.take_damage({"amount": total, "point": per_enemy[e][1], "dir": d, "source": "shotgun",
+			"head": per_enemy[e][3], "head_applied": true,
 			"stagger": true, "boost": true, "airborne": player.is_airborne()})
 	WeaponNet.flash(eye + fwd * 1.2, Color(1.0, 0.9, 0.4), 8.0, 8.0, 0.12)
 	Sfx.play("boost_punch" if Sfx.has_sound("boost_punch") else "shotgun", 2.0, 0.02)

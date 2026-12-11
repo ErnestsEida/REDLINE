@@ -185,7 +185,7 @@ func apply_hit(res: Dictionary, dir: Vector3, damage: float, source: String, sta
 		var e: Node = col.get_meta("enemy")
 		if is_instance_valid(e) and not e.dead and damage > 0.0:
 			var head: bool = col.get_meta("head", false)
-			var amount := damage * (Tuning.head_mult if head else 1.0)
+			var amount := damage   # headshot multiplier is applied centrally in EnemyBase.take_damage
 			e.take_damage({"amount": amount, "point": point, "dir": dir, "head": head,
 				"source": source, "stagger": stagger, "airborne": player.is_airborne()})
 	else:

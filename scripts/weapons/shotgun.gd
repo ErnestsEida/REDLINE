@@ -101,7 +101,7 @@ func background_tick(delta: float) -> void:
 	core_cd -= delta
 
 func physics_tick(_delta: float, can_fire: bool) -> void:
-	if can_fire and Input.is_action_just_pressed("fire") and _fire_cd <= 0.0:
+	if can_fire and _fire_cd <= 0.0 and mgr.take_fire():
 		_fire()
 	if can_fire and Input.is_action_just_pressed("alt_fire") and core_cd <= 0.0:
 		if variant == 1:
@@ -157,9 +157,13 @@ func _fire() -> void:
 				var e: Node = col.get_meta("enemy")
 				if is_instance_valid(e) and not e.dead:
 					if not per_enemy.has(e):
-						per_enemy[e] = [0.0, end, dir]
-					per_enemy[e][0] += pellet
+						per_enemy[e] = [0.0, end, dir, false]
+					# headshot pellets count extra (same multiplier the central system uses)
+					var hm: float = EnemyBase.head_mult_for("shotgun") if col.get_meta("head", false) else 1.0
+					per_enemy[e][0] += pellet * hm
 					per_enemy[e][1] = end
+					if hm > 1.0:
+						per_enemy[e][3] = true
 			else:
 				if i % 3 == 0:
 					WeaponNet.burst(end, Color(1.0, 0.8, 0.5), 3, 4.0, 0.035, 0.2, res["normal"], 40.0)
@@ -173,7 +177,7 @@ func _fire() -> void:
 						var e2: Node = r2["collider"].get_meta("enemy")
 						if is_instance_valid(e2) and not e2.dead:
 							if not per_enemy.has(e2):
-								per_enemy[e2] = [0.0, e2p, d2]
+								per_enemy[e2] = [0.0, e2p, d2, false]
 							per_enemy[e2][0] += pellet * 0.5
 					if i % 2 == 0:
 						WeaponNet.tracer(p0, e2p, Color(1.0, 0.6, 0.3), 0.015, 0.06)
@@ -186,6 +190,7 @@ func _fire() -> void:
 		var d: Vector3 = per_enemy[e][2]
 		e.knockback(d * (4.0 + total * 6.0) + Vector3.UP * 2.0)
 		e.take_damage({"amount": total, "point": per_enemy[e][1], "dir": d, "source": "shotgun",
+			"head": per_enemy[e][3], "head_applied": true,
 			"stagger": total >= 1.5, "airborne": player.is_airborne()})
 
 func _throw_core() -> void:

@@ -151,7 +151,7 @@ func background_tick(delta: float) -> void:
 	coins = minf(Tuning.coin_max, coins + Tuning.coin_regen * delta)
 
 func physics_tick(delta: float, can_fire: bool) -> void:
-	if can_fire and Input.is_action_just_pressed("fire") and _fire_cd <= 0.0 and not charging:
+	if can_fire and _fire_cd <= 0.0 and not charging and mgr.take_fire():
 		_fire()
 	if variant == 1:
 		if Input.is_action_just_pressed("alt_fire") and coins >= 1.0:

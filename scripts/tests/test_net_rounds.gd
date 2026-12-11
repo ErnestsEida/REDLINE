@@ -14,12 +14,15 @@ func _killer() -> void:
 	while is_inside_tree():
 		if is_host() and director().state == "fighting":
 			kill_all_enemies()
+		# 0.6.0: an upgrade after every round - auto-pick rounds 1-4
+		if Run.round < 5 and director().upgrade_screen != null:
+			director().upgrade_screen.pick(0)
 		await secs(0.25)
 
 func _stage_map1() -> int:
 	check("director idle on clients until the host says so", is_host() or director().state in ["idle", "breather"])
 	_killer()
-	var ok := await wait_until(func(): return director().state == "upgrade", 150.0)
+	var ok := await wait_until(func(): return director().state == "upgrade" and Run.round == 5, 150.0)
 	check("reached the round-5 upgrade", ok, "round %d state %s" % [Run.round, director().state])
 	check("round is 5", Run.round == 5, str(Run.round))
 	var seen: Array = Game.get_meta("net_rounds_seen")
@@ -38,7 +41,7 @@ func _stage_map1() -> int:
 			director().upgrade_screen.pick(0)
 	ok = await wait_until(func(): return director().state == "portal", 10.0)
 	check("portal opened after everyone picked", ok, director().state)
-	check("every peer took one upgrade", Run.upgrades_taken.size() == 1, str(Run.upgrades_taken))
+	check("every peer took one upgrade per round", Run.upgrades_taken.size() == 5, str(Run.upgrades_taken))
 	set_stage(2)
 	if is_host():
 		await secs(0.5)

@@ -126,7 +126,7 @@ static func snd(e: Node, kind: String, volume_db := 0.0, fallback := "") -> void
 		event(e, "_net_snd", [kind, volume_db, fallback])
 
 static func play_snd(e: Node, kind: String, volume_db := 0.0, fallback := "") -> void:
-	var name := "%s_%s" % [e.enemy_id, kind]
+	var name := "%s_%s" % [e.sound_id if e.sound_id != "" else e.enemy_id, kind]
 	var pos: Vector3 = e.global_position + Vector3.UP * e.body_height * 0.6
 	if Sfx.has_sound(name):
 		Sfx.play_at(name, pos, volume_db)

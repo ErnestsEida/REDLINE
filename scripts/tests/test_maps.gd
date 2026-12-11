@@ -2,7 +2,8 @@ extends Node
 ## Map validation: for every map in MAPS, check spawn points, portal, bounds and navmesh connectivity.
 ## Usage: add as a child, set `main` (unused, may be null), then `await run()` -> failure count.
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
 
 var main: Node
 var failures := 0

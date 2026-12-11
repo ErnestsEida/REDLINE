@@ -5,12 +5,12 @@ extends EnemyBase
 ## Any stagger (punch, explosion...) interrupts the channel. Priority target.
 
 const HUSK := preload("res://scripts/enemies/husk.gd")
-const CHANNEL := 1.3
-const KEEP_MIN := 13.0
-const KEEP_MAX := 22.0
-const MAX_OWN := 3
-const MAX_GLOBAL := 6
-const WARD_RADIUS := 14.0
+var CHANNEL := 1.3
+var KEEP_MIN := 13.0
+var KEEP_MAX := 22.0
+var MAX_OWN := 3
+var MAX_GLOBAL := 6
+var WARD_RADIUS := 14.0
 
 var _cast_cd := 2.5
 var _own: Array = []

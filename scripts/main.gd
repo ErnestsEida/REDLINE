@@ -22,7 +22,9 @@ var style: Node
 var hud: CanvasLayer
 var director: Node
 var practice_panel: Node = null
-var net_session: Node = null   # LAN co-op only
+var net_session: Node = null
+var map_events: MapEvents = null
+var procs: Procs = null   # LAN co-op only
 
 func _ready() -> void:
 	# Launched directly (F5 in the editor, autotest, --shots): start a run in place.
@@ -61,6 +63,15 @@ func _ready() -> void:
 	director.map = map
 	director.player = player
 	add_child(director)
+
+	map_events = MapEvents.new()   # 0.5.0: round 16+ map events
+	map_events.name = "MapEvents"
+	map_events.map = map
+	add_child(map_events)
+
+	procs = Procs.new()            # 0.6.0: on-hit / on-kill procs + passive upgrade weapons
+	procs.name = "Procs"
+	add_child(procs)
 
 	hud = HUD.new()
 	hud.player = player

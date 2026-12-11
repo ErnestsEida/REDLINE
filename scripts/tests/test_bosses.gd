@@ -89,7 +89,7 @@ func _test_boss(b: Dictionary) -> void:
 	var e: Node = main.spawn_enemy(script, _boss_spot(), [])
 	await _frames(3)
 	var id: String = b["id"]
-	_check(id + " spawns as a boss with a rig", is_instance_valid(e) and e.is_boss and e.rig != null and e.rig.parts.size() >= 15,
+	_check(id + " spawns as a boss (rig if rigged)", is_instance_valid(e) and e.is_boss and (e.rig == null or e.rig.parts.size() >= 15),
 		"parts %d" % (e.rig.parts.size() if is_instance_valid(e) and e.rig else -1))
 	var meshes := 0
 	if is_instance_valid(e):
@@ -185,3 +185,43 @@ func _test_director() -> void:
 	_check("round 10 boss is the next boss in the cycle", q0.get("boss", false) and q0.get("id", "") == EnemyRegistry.BOSSES[1]["id"], str(q0.get("id", "")))
 	d.queue.clear()
 	await _cleanup()
+	# 0.7.0: 5 bosses cycle; beaten bosses join the regular rotation
+	_check("5 bosses in the cycle", EnemyRegistry.bosses_available().size() == 5 and EnemyRegistry.boss_for_round(25)["id"] == "archon")
+	Run.defeated_bosses.clear()
+	_check("no returning bosses before any were beaten", d.rotation_bosses(30).is_empty())
+	Run.defeated_bosses["broodmother"] = 20
+	_check("a boss beaten 1 round ago does not return yet", d.rotation_bosses(21).is_empty())
+	var seen := 0
+	for i in 40:
+		seen += d.rotation_bosses(40).size()
+	_check("a beaten boss keeps showing up in later rounds", seen >= 12 and seen <= 40, "%d / 40" % seen)
+	var rb: Dictionary = d.rotation_bosses(60)[0] if not d.rotation_bosses(60).is_empty() else d.rotation_bosses(60)[0] if false else {}
+	for i in 20:
+		var l: Array = d.rotation_bosses(60)
+		if not l.is_empty():
+			rb = l[0]
+			break
+	_check("returning boss is a rotation spawn", rb.get("rotation_boss", false) and rb.get("id", "") == "broodmother", str(rb))
+	d.queue = [rb]
+	d._spawn_next()
+	await _frames(5)
+	var back: Node = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.enemy_id == "broodmother":
+			back = e
+	_check("returning boss spawns weaker (60% hp) with a boss bar", back != null and back.is_boss and back.has_meta("rotation")
+		and absf(back.max_hp - 72.0 * 0.6 * Tuning.enemy_hp_mult) < 0.5, "%.1f" % (back.max_hp if back else -1.0))
+	var kills0 := Run.defeated_bosses.size()
+	Run.defeated_bosses.clear()
+	await _cleanup()
+	# packs
+	var gh := EnemyRegistry.by_id("ghoul")
+	d.queue = [gh]
+	d._spawn_next()
+	await _frames(5)
+	var ghouls := get_tree().get_nodes_in_group("enemy").filter(func(x): return x.enemy_id == "ghoul").size()
+	_check("ghouls spawn as a pack of 3", ghouls == 3, "%d" % ghouls)
+	_check("26 regular enemy types", EnemyRegistry.available().size() == 26, "%d" % EnemyRegistry.available().size())
+	await _cleanup()
+	Run.defeated_bosses.clear()
+	print("[bosses] rotation checks done (%d)" % kills0)

@@ -4,6 +4,7 @@ extends Node
 
 var god_mode := false
 var slowmo := false
+var wheel_slow := false   # weapon wheel open (offline only)
 var checkpoint_reached := false
 var checkpoint_transform := Transform3D.IDENTITY
 
@@ -40,7 +41,7 @@ func _process(delta: float) -> void:
 	if now < _hitstop_end_ms:
 		Engine.time_scale = 0.02
 	else:
-		Engine.time_scale = 0.3 if slowmo else 1.0
+		Engine.time_scale = 0.25 if wheel_slow else (0.3 if slowmo else 1.0)
 	if timer_running and not get_tree().paused:
 		run_time += delta * Engine.time_scale
 
@@ -97,6 +98,7 @@ func _setup_inputs() -> void:
 	_key("punch", [KEY_F])
 	_key("grapple", [KEY_E])
 	_key("switch_arm", [KEY_G])
+	_key("weapon_wheel", [KEY_Q])
 	_key("restart", [KEY_R])
 	_key("pause", [KEY_ESCAPE])
 	_key("debug_overlay", [KEY_F1])

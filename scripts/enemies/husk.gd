@@ -2,12 +2,12 @@ extends EnemyBase
 ## Husk: melee fodder. A hunched, long-armed ghoul. Chases, crouches into a wind-up
 ## (head glows + jaw opens = parry it!), lunges claws-first and bites.
 
-const ATTACK_RANGE := 2.8
-const WINDUP := 0.45
-const LUNGE_TIME := 0.22
-const LUNGE_SPEED := 15.0
-const RECOVER := 0.6
-const DAMAGE := 25.0
+var ATTACK_RANGE := 2.8
+var WINDUP := 0.45
+var LUNGE_TIME := 0.22
+var LUNGE_SPEED := 15.0
+var RECOVER := 0.6
+var DAMAGE := 25.0
 
 var _hit_done := false
 var _lunge_dir := Vector3.FORWARD

@@ -152,14 +152,14 @@ func hit(damage: float, chain := 0) -> void:
 		var amount := damage * Tuning.coin_damage_mult * (1.0 + Tuning.coin_chain_bonus * chain)
 		Events.style_event.emit("RICOSHOT" + (" x%d" % (chain + 1) if chain > 0 else ""), 90.0 + 60.0 * chain)
 		target.take_damage({"amount": amount, "point": hp_pos, "dir": (hp_pos - origin).normalized(),
-			"head": true, "source": "coin", "stagger": true,
+			"head": true, "head_applied": true, "source": "coin", "stagger": true,
 			"airborne": Game.player != null and Game.player.is_airborne()})
 		# weapon card "Split Coins": also strike the next-nearest enemy
 		if second != null and is_instance_valid(second) and not second.dead and WeaponUpgrades.lv("rev_splitcoin") > 0:
 			var h2: Vector3 = second.head_position()
 			WeaponNet.tracer(origin, h2, Color(1.0, 0.85, 0.3), 0.05, 0.18)
 			second.take_damage({"amount": amount * 0.75, "point": h2, "dir": (h2 - origin).normalized(),
-				"head": true, "source": "coin", "stagger": true,
+				"head": true, "head_applied": true, "source": "coin", "stagger": true,
 				"airborne": Game.player != null and Game.player.is_airborne()})
 	else:
 		WeaponNet.tracer(origin, origin + Vector3.UP * 30.0, Color(1.0, 0.85, 0.3), 0.05, 0.15)

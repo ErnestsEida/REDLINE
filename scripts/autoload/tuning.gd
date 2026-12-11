@@ -69,7 +69,7 @@ var coin_toss_speed := 11.0
 var coin_toss_up := 7.0
 var coin_damage_mult := 2.0    # ricochet damage = revolver damage x this
 var coin_chain_bonus := 0.5    # +50% per extra coin in the chain
-var coin_aim_assist := 0.75    # meters: shots this close to a coin count as hits
+var coin_aim_assist := 1.0    # meters: shots this close to a coin count as hits
 
 # Shotgun
 var shotgun_pellets := 12
@@ -81,6 +81,10 @@ var core_cooldown := 1.6
 
 # Explosions
 var explosion_radius := 5.0
+var rocket_radius_mult := 1.45  # rockets blow up bigger than cores
+var hitbox_scale := 1.25        # body hitboxes are this much bigger than the model (forgiving aim)
+var head_hitbox_scale := 1.4    # head hitboxes
+var fire_buffer := 0.15         # seconds a click during cooldown is remembered
 var explosion_damage := 3.0
 var explosion_self_damage := 15.0
 var explosion_knockback := 22.0
@@ -105,6 +109,13 @@ var fire_rate_mult := 1.0      # weapons divide their cooldowns by this
 var enemy_hp_mult := 1.0       # applied when an enemy spawns
 var enemy_speed_mult := 1.0    # enemies multiply their move speed by this
 var lifesteal := 0.0           # fraction of damage dealt healed directly
+# 0.6.0 upgrade stats
+var crit_chance := 0.0         # player hits that crit (x crit_mult)
+var crit_mult := 2.0
+var luck := 0.0                # better upgrade rarities
+var armor_mult := 1.0          # incoming damage multiplier from upgrades (applied in round scaling)
+var style_gain := 1.0          # style points (Blood Market currency) multiplier
+var rerolls := 1               # free rerolls per upgrade screen
 
 # Enemies
 var enemy_damage_mult := 1.0

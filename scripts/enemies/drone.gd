@@ -4,12 +4,12 @@ extends EnemyBase
 ## Explodes when destroyed (hurts nearby enemies too).
 
 const PROJECTILE := preload("res://scripts/combat/projectile.gd")
-const WINDUP := 0.5
-const BURST := 3
-const BOLT_SPEED := 34.0
-const BOLT_DAMAGE := 10.0
-const ARENA_MIN := Vector3(-28, 3, -28)
-const ARENA_MAX := Vector3(28, 20, 28)
+var WINDUP := 0.5
+var BURST := 3
+var BOLT_SPEED := 34.0
+var BOLT_DAMAGE := 10.0
+var ARENA_MIN := Vector3(-28, 3, -28)
+var ARENA_MAX := Vector3(28, 20, 28)
 
 var _cooldown := 2.0
 var _orbit := 0.0

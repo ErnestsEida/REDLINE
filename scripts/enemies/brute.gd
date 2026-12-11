@@ -4,13 +4,13 @@ extends EnemyBase
 ## you have to jump over. Only parries stagger it.
 
 const SHOCKWAVE := preload("res://scripts/combat/shockwave.gd")
-const SWING_RANGE := 4.0
-const SWING_WINDUP := 0.7
-const SWING_DAMAGE := 35.0
-const SLAM_WINDUP := 0.9
-const SLAM_RANGE_MIN := 6.0
-const SLAM_RANGE_MAX := 28.0
-const SHOCK_DAMAGE := 30.0
+var SWING_RANGE := 4.0
+var SWING_WINDUP := 0.7
+var SWING_DAMAGE := 35.0
+var SLAM_WINDUP := 0.9
+var SLAM_RANGE_MIN := 6.0
+var SLAM_RANGE_MAX := 28.0
+var SHOCK_DAMAGE := 30.0
 
 var _slam_cd := 3.0
 var _swing_hit := false

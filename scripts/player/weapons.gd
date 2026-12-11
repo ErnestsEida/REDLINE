@@ -183,6 +183,19 @@ func hud_state() -> Dictionary:
 	return {"label": w.label(), "color": w.accent_color(), "bars": w.hud_bars(), "slots": slots,
 		"variant": w.variant_name(), "variants": vars}
 
+## Every weapon with all its variants (weapon wheel / variant strip).
+func wheel_state() -> Array:
+	var out := []
+	for i in weapons.size():
+		var w := weapons[i]
+		var vars := []
+		for v in w.variant_names.size():
+			vars.append({"name": w.variant_names[v], "unlocked": w.variant_unlocked(v),
+				"active": v == w.variant, "color": w.variant_colors[v] if v < w.variant_colors.size() else Color.WHITE})
+		out.append({"id": WEAPON_IDS[i], "name": w.display_name, "key": str(i + 1),
+			"unlocked": is_unlocked(WEAPON_IDS[i]), "active": i == current, "variants": vars})
+	return out
+
 ## Called by every weapon shot (WeaponBase.fired()).
 func note_fire(id: String, variant: int, dir: Vector3) -> void:
 	last_fire_id = id
@@ -202,22 +215,47 @@ func current_id() -> String:
 	return WEAPON_IDS[current]
 
 # ------------------------------------------------------------------ update
+## Click buffering: a click up to Tuning.fire_buffer s before the weapon is ready still fires.
+var _fire_buf := 0.0
+var wheel_open := false     # weapon wheel (HUD) is open: no firing / key switching
+
+func take_fire() -> bool:
+	if _fire_buf > 0.0:
+		_fire_buf = 0.0
+		return true
+	return false
+
+## Equip weapon slot i and variant v directly (weapon wheel).
+func select(i: int, v: int) -> void:
+	if i < 0 or i >= weapons.size() or not is_unlocked(WEAPON_IDS[i]):
+		return
+	if i != current:
+		_switch_to(i)
+	if v >= 0 and v != weapons[i].variant and weapons[i].variant_unlocked(v):
+		weapons[i].set_variant(v)
+		Sfx.play("weapon_variant_swap" if Sfx.has_sound("weapon_variant_swap") else "swap", -4.0)
+
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("fire") and not wheel_open:
+		_fire_buf = Tuning.fire_buffer
+	else:
+		_fire_buf -= delta
 	for w in weapons:
 		w.background_tick(delta)
 	if player.dead or get_tree().paused:
 		weapons[current].on_unequip()
 		return
 
-	for i in WEAPON_IDS.size():
-		if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
-			_switch_to(i)
-	if Input.is_action_just_pressed("weapon_next"):
-		_cycle(1)
-	elif Input.is_action_just_pressed("weapon_prev"):
-		_cycle(-1)
+	if not wheel_open:
+		for i in WEAPON_IDS.size():
+			if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
+				_switch_to(i)
+		if Input.is_action_just_pressed("weapon_next"):
+			_cycle(1)
+		elif Input.is_action_just_pressed("weapon_prev"):
+			_cycle(-1)
 
-	weapons[current].physics_tick(delta, _switch_t >= 0.6)
+	weapons[current].physics_tick(delta, _switch_t >= 0.6 and not wheel_open)
 
 func add_recoil(back: float, up_deg: float, roll_deg := 0.0) -> void:
 	_rec_pos_v += back * 32.0

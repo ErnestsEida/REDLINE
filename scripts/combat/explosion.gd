@@ -28,9 +28,10 @@ static func explode(pos: Vector3, radius: float, damage: float, player_damage: f
 			continue
 		var c: Vector3 = e.global_position + Vector3.UP * e.body_height * 0.5
 		var d := c.distance_to(pos)
-		if d > radius + 0.5:
+		var reach: float = radius + 0.5 + float(e.body_radius)
+		if d > reach:
 			continue
-		var falloff := 1.0 - clampf(d / (radius + 0.5), 0.0, 1.0) * 0.5
+		var falloff := 1.0 - clampf(d / reach, 0.0, 1.0) * 0.35
 		var dir := (c - pos).normalized() if d > 0.05 else Vector3.UP
 		e.knockback(dir * knock * 0.5 * falloff + Vector3.UP * 4.0)
 		e.take_damage({"amount": damage * falloff, "point": c, "dir": dir, "source": source,

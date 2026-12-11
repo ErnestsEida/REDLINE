@@ -20,8 +20,9 @@ Fast arena FPS built with **Godot 4.7.2** (GDScript). It's greybox only: the ear
 
 ## How a run works
 Main menu → **Play** (pick a difficulty), **Daily Run** (same seed for everyone today) or **Practice** (Tab = spawn panel). You fight endless **rounds** of enemies on a map that reshapes between rounds.
-- Every **5 rounds**: pick **1 of 3 upgrades** (30 upgrades). While a weapon is still locked, one card is always a weapon unlock (Nailgun, Railcannon, Rocket Launcher). A **boss** shows up every 5th round. Then a **portal** opens (with the **Blood Market** shop next to it, paid in style points) to the next map: **Foundry → Cathedral → Hell Pit**, looping harder.
-- **13 enemy types** join over the first 10 rounds. **Elites** with random modifiers (Giant, Swift, Armored, Volatile, Splitting, ...) become more common every round; health and damage scale forever.
+- After **every round**: pick **1 of 3 upgrades** (1 free reroll, R). Stat cards roll a rarity, **Common / Rare / Epic / Legendary** (x1 / x1.6 / x2.5 / x4 effect), and the odds of rare ones climb every round (and with Luck). Plus proc items (burn, chain lightning, corpse explosions, echo hits, orbiting blades, sky lightning, executions...). Weapon unlocks (Nailgun, Railcannon, Rocket Launcher) show up often until you have them all. A **boss** shows up every 5th round. Then a **portal** opens (with the **Blood Market** shop next to it, paid in style points) to the next map. **5 maps** (Foundry, Cathedral, Hell Pit, Drowned City, Sky Temple) come in a **random order every run**; each map shows up once per rotation, then the rotation reshuffles and loops harder.
+- From **round 16**, every round rolls a **map event** (two from round 26): Rockfall, Enchanting Rays (stand in the light: 1.5x damage + regen), Hellfire Beams, Blood Moon, Low Gravity.
+- **26 enemy types** join over the first 18 rounds (packs of ghouls, hornet swarms, cloaked stalkers, snipers, healing wardens, juggernauts...). **5 bosses** cycle every 5th round, and once beaten a boss **joins the regular spawns** (60% health, more often as the run goes on). **Elites** with random modifiers (Giant, Swift, Armored, Volatile, Splitting, ...) become more common every round; health and damage scale forever.
 - Die → run-over screen. **R** = new run, **Esc** = main menu.
 
 ## Controls
@@ -31,6 +32,7 @@ Main menu → **Play** (pick a difficulty), **Daily Run** (same seed for everyon
 | Shift | Dash (stamina pips, brief invulnerability). Dash + Space on the ground = dash-jump |
 | Ctrl / C | Slide on the ground (keeps your speed; dash + slide = fast slide) · slam in the air (needs some height to hurt; Space right after landing = slam-bounce) |
 | 1–5 / wheel | Revolver · Shotgun · Nailgun · Railcannon · Rocket Launcher (locked ones need an upgrade). Press a weapon's key again = next variant |
+| Q (hold) | Weapon wheel: every weapon + variant, point and release to equip |
 | LMB / RMB | Fire / alt-fire (Piercer charge · Marksman coins · Shotgun core · Nail magnet · Rocket freeze) |
 | F | Punch with the current arm. Feedbacker: parry orbs/bolts, counter glowing attacks, punch coins, punch right after a shotgun blast = projectile boost. Knuckleblaster: heavy blast that launches enemies |
 | E / G | Grappling hook (pull light enemies in, pull yourself to heavy ones and walls) / switch arm |
@@ -47,7 +49,7 @@ scenes/main_menu.tscn     entry scene (main menu)
 scenes/main.tscn          game scene (map + player + round director, built from code)
 scripts/autoload/         Events, Tuning (all numbers), Game, Sfx, Music, Settings, Run (run state)
 scripts/player/           player.gd (movement motor), weapons.gd (weapon manager + punch/parry)
-scripts/enemies/          enemy_base, rig (procedural animation), elites, registry + 13 enemy scripts
+scripts/enemies/          enemy_base, rig (procedural animation), elites, registry + 13 enemy scripts + variants/ (13 more) + bosses/ (5)
 scripts/combat/           projectile.gd, coin.gd, core.gd, explosion.gd, shockwave.gd
 scripts/maps/             map_base.gd + foundry, cathedral, hell_pit
 scripts/run/              round_director, upgrades, upgrade_screen, portal, run_over

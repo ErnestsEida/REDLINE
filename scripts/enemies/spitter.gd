@@ -3,10 +3,10 @@ extends EnemyBase
 ## Keeps its distance, rears back while the sac swells (wind-up), spits a slow parryable orb.
 
 const PROJECTILE := preload("res://scripts/combat/projectile.gd")
-const WINDUP := 0.65
-const PREFERRED_MIN := 10.0
-const PREFERRED_MAX := 20.0
-const DAMAGE := 25.0
+var WINDUP := 0.65
+var PREFERRED_MIN := 10.0
+var PREFERRED_MAX := 20.0
+var DAMAGE := 25.0
 
 var _cooldown := 1.5
 var _strafe_sign := 1.0

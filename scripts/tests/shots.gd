@@ -20,6 +20,22 @@ func _run() -> void:
 	Game.god_mode = true
 	main.director.paused_by_test = true
 	await _wait(10)
+	if "--bossshots" in OS.get_cmdline_user_args():
+		for b in ["broodmother", "archon"]:
+			var e: Node = main.spawn_enemy(load(EnemyRegistry.boss_by_id(b)["path"]), p.global_position - p.yaw_pivot.global_basis.z * 11.0, [])
+			e.set_physics_process(false)
+			await _wait(40)
+			p.look_at_point(e.global_position + Vector3.UP * 2.0)
+			await _wait(5)
+			await _shot("boss_" + b)
+			e.queue_free()
+			await _wait(5)
+		get_tree().quit()
+		return
+	if "--mapshots" in OS.get_cmdline_user_args():
+		await _map_shots(p)
+		get_tree().quit()
+		return
 	var sp: Transform3D = main.map.get_player_spawn()
 	var fwd := -sp.basis.z
 	var kinds := ["husk", "brute", "gunner", "shieldbearer", "bloater", "drone", "leaper", "summoner"]
@@ -36,7 +52,69 @@ func _run() -> void:
 	p.weapons._switch_to(4)
 	await _wait(20)
 	await _shot("game")
+	# weapon wheel (0.4.1)
+	p.weapons.unlock("shotgun")
+	p.weapons.unlock("nailgun")
+	var sel: WeaponSelector = main.hud.find_child("WeaponSelector", true, false)
+	sel._open_wheel()
+	sel._pick = Vector2(160, -120)
+	await _wait(6)
+	await _shot("wheel")
+	sel._close_wheel(true)
+	await _wait(4)
+	print("WHEEL_CHECK current=%d variant=%d" % [p.weapons.current, p.weapons.weapons[p.weapons.current].variant])
+	await _shot("wheel_after")
+	Game.wheel_slow = false
+	# server finder table
+	var cl := CanvasLayer.new()
+	cl.layer = 50
+	add_child(cl)
+	var bgc := ColorRect.new()
+	bgc.color = Color(0.05, 0.03, 0.03)
+	bgc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(bgc)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(cc)
+	var lp := LobbyPanel.new()
+	cc.add_child(lp)
+	await _wait(2)
+	lp.show_page("join")
+	Net.stop_discovery()
+	lp.servers = [
+		{"ip": "192.168.1.20", "port": 24565, "name": "SLAYER'S PIT", "players": 2, "max": 4, "version": Net.PROTOCOL_VERSION, "in_game": false, "compatible": true, "difficulty": "VIOLENT", "round": 0, "map": "", "ping": 3},
+		{"ip": "192.168.1.31", "port": 24565, "name": "V1 FANCLUB", "players": 3, "max": 4, "version": Net.PROTOCOL_VERSION, "in_game": true, "compatible": true, "difficulty": "BRUTAL", "round": 7, "map": "FOUNDRY", "ping": 12},
+		{"ip": "192.168.1.44", "port": 24570, "name": "OLD BUILD", "players": 1, "max": 4, "version": "redline-0.3", "in_game": false, "compatible": false, "difficulty": "STANDARD", "round": 0, "map": "", "ping": 95}]
+	lp._fill_servers()
+	await _wait(6)
+	await _shot("servers")
+	cl.queue_free()
+	Run.round = 40
 	main.director.open_upgrade_screen()
 	await _wait(20)
 	await _shot("upgrade")
 	get_tree().quit()
+
+
+## 0.5.0: aerial + spawn view of the current map, then map events running.
+func _map_shots(p: Player) -> void:
+	var nm := str(main.map.map_name).to_lower().replace(" ", "_")
+	var b: AABB = main.map.get_bounds()
+	p.set_physics_process(false)
+	p.global_position = Vector3(b.position.x * 0.55, 34.0, b.end.z * 0.55)
+	p.look_at_point(Vector3(0, 0, 0))
+	await _wait(30)
+	await _shot(nm + "_aerial")
+	var sp: Transform3D = main.map.get_player_spawn()
+	p.global_position = sp.origin
+	p.set_view_yaw(sp.basis.get_euler().y)
+	await _wait(20)
+	await _shot(nm + "_spawn")
+	for e in ["rockfall", "hellfire", "rays"]:
+		main.map_events.start(e)
+	p.global_position = Vector3(b.position.x * 0.3, 16.0, b.end.z * 0.3)
+	p.look_at_point(Vector3(0, 0, 0))
+	for i in 6:
+		main.map_events._spawn_rock(main.map_events._ground_at(Vector2(-6 + i * 3, 4 - i), 30.0))
+	await _wait(50)
+	await _shot(nm + "_events")

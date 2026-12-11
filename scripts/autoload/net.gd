@@ -48,7 +48,7 @@ signal servers_found(list: Array)
 const GAME_PORT := 24565
 const DISCOVERY_PORT := 24566
 const MAX_PLAYERS := 4
-const PROTOCOL_VERSION := "redline-0.4.0"
+const PROTOCOL_VERSION := "redline-0.7.0"
 const COLORS := [Color(0.95, 0.25, 0.2), Color(0.25, 0.75, 1.0), Color(1.0, 0.8, 0.2), Color(0.4, 0.95, 0.45)]
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 
@@ -265,14 +265,21 @@ func _new_lan_discovery(n: String) -> Node:
 	return d
 
 func advertise_info() -> Dictionary:
+	var d := int(lobby_options.get("difficulty", Run.difficulty))
+	var map_name := ""
+	if in_game and Game.map != null and is_instance_valid(Game.map) and "map_name" in Game.map:
+		map_name = str(Game.map.map_name)
 	return {"name": name_of(1) if players.has(1) else local_name, "players": players.size(), "max": MAX_PLAYERS,
-		"version": PROTOCOL_VERSION, "in_game": in_game, "port": port}
+		"version": PROTOCOL_VERSION, "in_game": in_game, "port": port,
+		"difficulty": Run.difficulty_name(d), "round": Run.round if in_game else 0, "map": map_name}
 
 func _set_advertising(on: bool) -> void:
 	if on:
 		if _advertiser == null:
 			_advertiser = _new_lan_discovery("Advertiser")
 		if _advertiser:
+			if "info_provider" in _advertiser:
+				_advertiser.info_provider = advertise_info
 			_advertiser.advertise(advertise_info())
 	elif _advertiser != null:
 		if _advertiser.has_method("stop_advertising"):
