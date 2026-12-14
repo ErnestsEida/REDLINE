@@ -36,6 +36,8 @@ func _stage1() -> int:
 	var ok := await wait_until(func(): return director().upgrade_screen != null, 15.0)
 	check("upgrade screen opened", ok, director().state)
 	await secs(0.5)
+	check("upgrade screen does not pause the world online", not get_tree().paused)
+	check("weapons and arms are off under the upgrade cards", not Game.player.weapons.can_process() and not Game.player.arms.can_process())
 	var my_lay := {"layout5": Game.map.layout_signature() if Game.map.has_method("layout_signature") else ""}
 	var my_off := {"offers": str(director().upgrade_screen.offers) if director().upgrade_screen else ""}
 	send(my_lay)
@@ -64,6 +66,7 @@ func _stage1() -> int:
 	ok = await wait_until(func(): return director().state == "portal", 10.0)
 	check("portal opened after everyone picked", ok, director().state)
 	check("one upgrade taken", Run.upgrades_taken.size() == 1, str(Run.upgrades_taken))
+	check("weapons and arms are back on after picking", Game.player.weapons.can_process() and Game.player.arms.can_process())
 	# ---- shop on a client: own currency, world keeps running
 	ok = await wait_until(func(): return director().shop != null and is_instance_valid(director().shop), 5.0)
 	check("shop kiosk on every peer", ok)

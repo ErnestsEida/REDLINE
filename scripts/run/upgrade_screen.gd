@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Pick 1 of 3 upgrade cards. Pauses the game. Click a card or press 1/2/3.
+## Pick 1 of 3 upgrade cards. Blocks gameplay via NetUi (a pause offline). Click a card or press 1/2/3.
 ## emits `picked(id)` then frees itself.
 
 signal picked(id: String)
@@ -13,12 +13,23 @@ var _reroll_btn: Button
 var _rerolls_left := 0
 var _done := false
 var _prev_music := ""
+var _blocked := false
+var _armed_at := 0
+var _lmb_held_at_open := false
+var _shown_armed := false
+
+## Picks need a press made after the cards appear: clients open this mid-fight, and 1/2/3 and LMB are also gameplay keys.
+const ARM_DELAY_MS := 600
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().paused = true
+	# Not a raw pause: online, Game._process unpauses the tree every frame, which would leave weapons live under the cards.
+	NetUi.block(get_tree(), true)
+	_blocked = true
 	if not Game.autotest:
+		_armed_at = Time.get_ticks_msec() + ARM_DELAY_MS
+		_lmb_held_at_open = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_prev_music = Music.current_track
 	Music.play("upgrade", 0.6)
@@ -61,7 +72,9 @@ func _build() -> void:
 	_reroll_btn.custom_minimum_size = Vector2(260, 44)
 	_reroll_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_reroll_btn.add_theme_font_size_override("font_size", 20)
-	_reroll_btn.pressed.connect(reroll)
+	_reroll_btn.pressed.connect(func():
+		if _is_armed():
+			reroll())
 	v.add_child(_reroll_btn)
 	_update_reroll()
 
@@ -82,7 +95,7 @@ func _fill_cards() -> void:
 		card.modulate.a = 0.0
 		var tw := card.create_tween()
 		tw.tween_interval(0.08 * i)
-		tw.tween_property(card, "modulate:a", 1.0, 0.2)
+		tw.tween_property(card, "modulate:a", 1.0 if _shown_armed else 0.5, 0.2)
 		if Upgrades.rarity_of(offers[i]) == "legendary":
 			Sfx.play("boss_spawn" if Sfx.has_sound("boss_spawn") else "upgrade_appear", -8.0)
 
@@ -168,7 +181,7 @@ func _make_card(id: String, index: int) -> Control:
 	panel.mouse_entered.connect(func(): _hover(panel, sb, true))
 	panel.mouse_exited.connect(func(): _hover(panel, sb, false))
 	panel.gui_input.connect(func(ev):
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _is_armed():
 			pick(index))
 	return panel
 
@@ -208,8 +221,27 @@ func pick(index: int) -> void:
 		tw.tween_interval(0.25)
 		tw.tween_callback(_finish.bind(id))
 
+func _is_armed() -> bool:
+	return not _lmb_held_at_open and Time.get_ticks_msec() >= _armed_at
+
+func _process(_delta: float) -> void:
+	if _lmb_held_at_open and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_lmb_held_at_open = false
+	if not _shown_armed and _is_armed():
+		_shown_armed = true
+		for c in _cards:
+			c.create_tween().tween_property(c, "modulate:a", 1.0, 0.12)
+
+func _unblock() -> void:
+	if _blocked:
+		_blocked = false
+		NetUi.block(get_tree(), false)
+
+func _exit_tree() -> void:
+	_unblock()
+
 func _finish(id: String) -> void:
-	get_tree().paused = false
+	_unblock()
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _prev_music != "" and _prev_music != "upgrade":
@@ -220,7 +252,7 @@ func _finish(id: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _done:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.pressed and not event.echo and _is_armed():
 		match event.physical_keycode:
 			KEY_1: pick(0)
 			KEY_2: pick(1)
