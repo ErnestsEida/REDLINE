@@ -10,7 +10,7 @@ class_name Explosion
 const SELF := "res://scripts/combat/explosion.gd"
 
 static func explode(pos: Vector3, radius: float, damage: float, player_damage: float, knock: float,
-		source := "explosion", color := Color(1.0, 0.55, 0.15)) -> void:
+		source := "explosion", color := Color(1.0, 0.55, 0.15), all_players := false) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var scene := tree.current_scene
 	if scene == null:
@@ -19,8 +19,10 @@ static func explode(pos: Vector3, radius: float, damage: float, player_damage: f
 	if Net.is_online():
 		if enemy_made and not Net.is_host():
 			return          # the host simulates enemy explosions and broadcasts the visual
-		Net.broadcast_static(SELF, "visual", [pos, radius, color])
+		Net.queue_fx(SELF, "visual", [pos, radius, color])
 	visual(pos, radius, color)
+	if not enemy_made and "arsenal" in scene and scene.arsenal != null:
+		scene.arsenal.on_player_explosion(pos, radius, source)   # 0.9.0 Cluster Bombs
 	var shooter_airborne: bool = Game.player != null and Game.player.is_airborne()
 
 	for e in tree.get_nodes_in_group("enemy"):
@@ -38,8 +40,10 @@ static func explode(pos: Vector3, radius: float, damage: float, player_damage: f
 			"stagger": true, "airborne": shooter_airborne})
 
 	# players: enemy explosions hit everyone (remote players forward to their owner); player explosions only the shooter
+	# 0.8.0 props: explosions crack crates and set off barrels (host owns their hp)
+	WorldProp.hit_in_radius(pos, radius, maxf(damage, 1.0))
 	var targets: Array = []
-	if enemy_made:
+	if enemy_made or all_players:   # barrels hurt everyone
 		for pl in Game.players:
 			if is_instance_valid(pl):
 				targets.append(pl)

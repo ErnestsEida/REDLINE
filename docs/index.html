@@ -35,7 +35,7 @@
     <img class="hero-bg" src="assets/hero.jpg" alt="">
     <div class="hero-shade"></div>
     <div class="hero-inner">
-      <p class="kicker">Free alpha · v0.7.0 · now with LAN co-op</p>
+      <p class="kicker">Free alpha · v0.9.0 · now with LAN co-op</p>
       <h1 class="title" data-text="REDLINE">REDLINE</h1>
       <p class="tagline">A fast, bloody, style-driven arena FPS. Dash, slide, grapple and parry your way through endless rounds of demons, and do it with <em>style</em>.</p>
       <div class="hero-actions">
@@ -70,7 +70,7 @@
       </article>
       <article class="feature">
         <h3>Five weapons, ten variants</h3>
-        <p>Revolver (Piercer, Marksman coins, Sharpshooter), Shotgun (Core Eject, Sawblade), Nailgun, Railcannon (Tesla) and Rocket Launcher (Freeze, Cannonball). They interact: shoot cores, freeze rockets, chain coins.</p>
+        <p>Revolver (Piercer, Marksman coins, Sharpshooter), Shotgun (Core Eject, Sawblade), Minigun (Spinner, Overheat), Railcannon (Tesla) and Rocket Launcher (Freeze, Cannonball). They interact: shoot cores, freeze rockets, chain coins.</p>
       </article>
       <article class="feature">
         <h3>Style is everything</h3>
@@ -134,7 +134,7 @@
   <!-- ============================================================ DOWNLOAD -->
   <section id="download" class="section download">
     <h2 class="section-title"><span>04</span>Download</h2>
-    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b>v0.7.0 alpha</b>. For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
+    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b>v0.9.0 alpha</b>. For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
     <div class="dl-grid">
       <!-- TODO: replace the href placeholders with the GitHub release asset URLs, e.g.
            https://github.com/<user>/<repo>/releases/latest/download/REDLINE_Windows.zip -->
@@ -154,6 +154,10 @@
         <span class="dl-meta">x86_64 · .zip</span>
       </a>
     </div>
+    <p class="lead server-dl">Dedicated server (headless, same version as the game):
+      <!-- TODO: .../releases/latest/download/REDLINE_Server_Windows.zip and REDLINE_Server_Linux.zip -->
+      <a id="download-server-windows" href="#TODO-SERVER-WINDOWS-DOWNLOAD-URL">Windows server .zip</a> ·
+      <a id="download-server-linux" href="#TODO-SERVER-LINUX-DOWNLOAD-URL">Linux server .zip</a></p>
     <div class="reqs">
       <div><b>Minimum</b> Vulkan- or OpenGL 3.3-capable GPU, 4 GB RAM, 200 MB disk</div>
       <div><b>Recommended</b> Mouse + keyboard, a dedicated GPU, 120+ Hz monitor</div>
@@ -185,7 +189,56 @@
     <div class="changelog">
 
       <details open>
-        <summary><span class="ver">v0.7.0</span><span class="date">2026-12-09</span><span class="sum">Two new bosses, 26 enemy types, beaten bosses come back</span><span class="badge">Latest</span></summary>
+        <summary><span class="ver">v0.9.0</span><span class="date">2026-12-15</span><span class="sum">Dedicated server, rejoin, arsenal cards, performance</span><span class="badge">Latest</span></summary>
+        <div class="notes">
+          <h4>Dedicated server</h4>
+          <ul>
+            <li>A separate <b>server download</b> (Windows / Linux, same version as the game): a headless co-op host that isn't a player. Configure its name, port and difficulty in <code>server.cfg</code>. It shows up in the LAN list, starts when everyone is ready, restarts after a game over and reopens the lobby when everyone leaves.</li>
+          </ul>
+          <h4>Rejoin</h4>
+          <ul>
+            <li>Crashed or disconnected mid-run? Start REDLINE again and pick <b>REJOIN</b> on the same game in the server list. Players from the current run are let back in by IP, and you return to the same map and round with your upgrades.</li>
+          </ul>
+          <h4>Performance</h4>
+          <ul>
+            <li>Big waves (round 15+) run much lighter: enemies and maps are drawn in far fewer pieces (about 3&times; fewer draw calls per enemy), enemy models are built once and reused (spawning is ~4&times; faster), far-away enemies animate and think at a lower rate, particle and light spam is capped, and co-op effects are sent in batches instead of one message each.</li>
+          </ul>
+          <h4>Arsenal upgrade cards</h4>
+          <ul>
+            <li>New cards that change what your guns throw: <b>Spectral Daggers</b>, <b>Frost Rounds</b>, <b>Fireworks</b> (rare); <b>Micro-Missiles</b>, <b>Seeker Drones</b>, <b>Cluster Bombs</b> (epic); <b>Prism Beam</b> and <b>Singularity</b> (legendary). Teammates see your projectiles too.</li>
+          </ul>
+          <h4>Fixes &amp; balance</h4>
+          <ul>
+            <li>The Knuckleblaster is back to the 0.7 blast. The Feedbacker keeps its combos and parry charge.</li>
+            <li>The upgrade screen ignores clicks for a moment after it opens, so your last shots can't pick a card. In co-op the cards also appear a little later.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v0.8.0</span><span class="date">2026-12-15</span><span class="sum">Melee rework, Minigun, power-ups and explosive barrels</span></summary>
+        <div class="notes">
+          <h4>Melee rework</h4>
+          <ul>
+            <li><b>Feedbacker</b> is the fast, skilful arm. Punches hit harder (x2) and come quicker, every 3rd chained hit is a <b>Haymaker</b> (x3, launches), and hits heal a little. A parry now also gives a <b>parry charge</b>: your next shot within 3 s deals double damage.</li>
+            <li><b>Knuckleblaster</b> (reverted in 0.9.0) was the heavy, committal arm. <b>Hold to charge</b> for a bigger, harder blast that also throws you back (aim down to blast-jump). It no longer erases enemy projectiles and has a longer cooldown, so dealing with projectiles is the Feedbacker's job.</li>
+          </ul>
+          <h4>Minigun (replaces the Nailgun)</h4>
+          <ul>
+            <li>Slot 3 is now a <b>Minigun</b>. Hold fire: the barrels spin up, then a hose of bullets with tracers, and the spread widens the longer you hold.</li>
+            <li><b>Spinner</b>: hold RMB to keep the barrels spinning so it fires instantly. <b>Overheat</b> (unlock card): vent your heat as <b>Dragon's Breath</b>, a burst of burning rounds that set off cores and rockets.</li>
+          </ul>
+          <h4>Power-ups &amp; props</h4>
+          <ul>
+            <li>Glowing power-ups (with a light beam, so you can spot them across the arena) drop from enemies (elites more often, returning bosses always) and come out of <b>supply crates</b> you shoot or punch open: Health, <b>Quad Damage</b>, <b>Haste</b>, <b>Aegis</b> (absorbs 3 hits), <b>Ricochet Rounds</b> (bullets arc to another enemy), <b>Explosive Rounds</b> and <b>Bloodlust</b> (hits heal). Active buffs show above your health and tint the screen.</li>
+            <li><b>Explosive barrels</b> appear around the arena every round. Shoot one and it explodes (hurting enemies and players), setting off any barrels next to it.</li>
+            <li>Co-op: the first player to touch a power-up gets it and everyone sees it go. Anyone can break crates and barrels.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v0.7.0</span><span class="date">2026-12-09</span><span class="sum">Two new bosses, 26 enemy types, beaten bosses come back</span></summary>
         <div class="notes">
           <h4>New bosses</h4>
           <ul>

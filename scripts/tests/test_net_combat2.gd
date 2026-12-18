@@ -65,7 +65,7 @@ func _host_loop() -> void:
 		t += get_physics_process_delta_time()
 	check("host player untouched by client explosions", absf(Game.player.hp - hp0) < 0.01, "%.1f -> %.1f" % [hp0, Game.player.hp])
 	var seen := ghosts.keys()
-	for k in ["rocket", "nail", "coin", "core"]:
+	for k in ["rocket", "coin", "core"]:
 		check("host saw a ghost of client %s" % k, ghosts.has(k), str(seen))
 	for m in msgs("done"):
 		check("client %d reported 0 failures" % int(m["done"]), int(m["fail"]) == 0)
@@ -178,11 +178,11 @@ func _kill_with(label: String, slot: int, variant: int, action: String, hold := 
 func _client_run() -> void:
 	var w = Game.player.weapons
 	w.all_variants = true
-	for id in ["nailgun", "railcannon", "rocket"]:
+	for id in ["minigun", "railcannon", "rocket"]:
 		w.unlock(id)
 	await _kill_with("revolver", 0, 0, "fire")
 	await _kill_with("shotgun", 1, 0, "fire", false, 1.0)
-	await _kill_with("nailgun", 2, 0, "fire", true, 0.1)
+	await _kill_with("minigun", 2, 0, "fire", true, 0.1)
 	await _kill_with("railcannon", 3, 0, "fire", false, 1.0)
 	await _kill_with("rocket", 4, 0, "fire", false, 1.0)
 	await _kill_with("shotgun core", 1, 0, "alt_fire", false, 1.4)

@@ -165,6 +165,8 @@ func _fire() -> void:
 					if hm > 1.0:
 						per_enemy[e][3] = true
 			else:
+				if col is WorldProp:
+					WorldProp.hit(col, pellet)
 				if i % 3 == 0:
 					WeaponNet.burst(end, Color(1.0, 0.8, 0.5), 3, 4.0, 0.035, 0.2, res["normal"], 40.0)
 				if ricochet:

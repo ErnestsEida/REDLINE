@@ -88,6 +88,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.attach("abdomen", ab)
 	rig.attach("abdomen", Mk.box(Vector3(0.2, 0.03, 0.04), Mk.mat(Color(0.9, 0.8, 0.1)), Vector3(0, 0.07, 0.12)))  # stripe
 	var sting := Mk.cylinder(0.035, 0.18, dark, Vector3(0, -0.06, 0.36))
+	sting.mesh = sting.mesh.duplicate()   # shared primitive cache
 	(sting.mesh as CylinderMesh).top_radius = 0.0
 	sting.rotation_degrees.x = 100.0
 	rig.attach("abdomen", sting)

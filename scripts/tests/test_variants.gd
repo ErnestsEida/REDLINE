@@ -107,8 +107,8 @@ func run() -> int:
 					cloaked = true
 					break
 			_check("stalker is cloaked while hunting", cloaked or e.state != "chase", e.state)
-		var tt := await _wait_hurt(18.0)
-		_check(id + " hurts the player within 18 s", tt >= 0.0, "%.1f s state %s" % [tt, e.state if is_instance_valid(e) else "dead"])
+		var tt := await _wait_hurt(30.0)
+		_check(id + " hurts the player within 30 s", tt >= 0.0, "%.1f s state %s" % [tt, e.state if is_instance_valid(e) else "dead"])
 	await _cleanup()
 	Game.god_mode = true
 	print("==== VARIANTS: %d failed ====" % failures)

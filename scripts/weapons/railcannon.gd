@@ -152,6 +152,10 @@ func _fire() -> void:
 		if res.is_empty():
 			break
 		var col: Object = res["collider"]
+		if col is WorldProp:
+			WorldProp.hit(col, 99.0)
+			exclude.append(res["rid"])
+			continue
 		if col.has_meta("enemy"):
 			exclude.append(res["rid"])
 			var e: Node = col.get_meta("enemy")

@@ -27,35 +27,50 @@ static func mat(color: Color, emission := 0.0, unshaded := false) -> StandardMat
 	_mat_cache[key] = m
 	return m
 
+## 0.9.1 perf: primitive meshes are shared per shape (never mutate a returned .mesh: duplicate() it first).
+static var _mesh_cache := {}
+
+static func box_mesh(size: Vector3) -> BoxMesh:
+	var key := "b%s" % size
+	if not _mesh_cache.has(key):
+		var bm := BoxMesh.new()
+		bm.size = size
+		_mesh_cache[key] = bm
+	return _mesh_cache[key]
+
 static func box(size: Vector3, material: Material, pos := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+	mi.mesh = box_mesh(size)
 	mi.material_override = material
 	mi.position = pos
 	return mi
 
 static func sphere(radius: float, material: Material, pos := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = radius
-	sm.height = radius * 2.0
-	sm.radial_segments = 12
-	sm.rings = 6
-	mi.mesh = sm
+	var key := "s%s" % radius
+	if not _mesh_cache.has(key):
+		var sm := SphereMesh.new()
+		sm.radius = radius
+		sm.height = radius * 2.0
+		sm.radial_segments = 12
+		sm.rings = 6
+		_mesh_cache[key] = sm
+	mi.mesh = _mesh_cache[key]
 	mi.material_override = material
 	mi.position = pos
 	return mi
 
 static func cylinder(radius: float, height: float, material: Material, pos := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = height
-	cm.radial_segments = 10
-	mi.mesh = cm
+	var key := "c%s|%s" % [radius, height]
+	if not _mesh_cache.has(key):
+		var cm := CylinderMesh.new()
+		cm.top_radius = radius
+		cm.bottom_radius = radius
+		cm.height = height
+		cm.radial_segments = 10
+		_mesh_cache[key] = cm
+	mi.mesh = _mesh_cache[key]
 	mi.material_override = material
 	mi.position = pos
 	return mi
@@ -93,14 +108,20 @@ static func tracer(parent: Node, from: Vector3, to: Vector3, color: Color, width
 ## One-shot particle burst.
 static func burst(parent: Node, pos: Vector3, color: Color, amount := 16, speed := 6.0, size := 0.08,
 		life := 0.5, normal := Vector3.UP, spread := 60.0, gravity := -20.0) -> CPUParticles3D:
+	# 0.9.1 perf: cap how many particle bursts can be alive at once (big fights spawn hundreds)
+	_bursts_alive = maxi(_bursts_alive, 0)
+	if _bursts_alive > 90:
+		return null
+	if _bursts_alive > 45:
+		amount = maxi(1, amount / 3)
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = amount
 	p.lifetime = life
 	p.explosiveness = 0.95
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE * size
-	p.mesh = bm
+	p.mesh = box_mesh(Vector3.ONE * snappedf(size, 0.01))
+	_bursts_alive += 1
+	p.tree_exited.connect(func(): _bursts_alive -= 1)
 	p.material_override = mat(color, 1.5)
 	p.direction = normal if normal.length() > 0.1 else Vector3.UP
 	p.spread = spread
@@ -116,8 +137,15 @@ static func burst(parent: Node, pos: Vector3, color: Color, amount := 16, speed 
 	p.finished.connect(p.queue_free)
 	return p
 
+static var _bursts_alive := 0
+static var _lights_alive := 0
+
 static func flash_light(parent: Node, pos: Vector3, color: Color, energy := 4.0, rng := 6.0, life := 0.08) -> void:
+	if _lights_alive > 10:   # 0.9.1 perf: dynamic lights are expensive in big fights
+		return
+	_lights_alive += 1
 	var l := OmniLight3D.new()
+	l.tree_exited.connect(func(): _lights_alive -= 1)
 	l.light_color = color
 	l.light_energy = energy
 	l.omni_range = rng

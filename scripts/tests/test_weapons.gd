@@ -51,7 +51,7 @@ func _cleanup() -> void:
 	_release_all()
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.die({"source": "test"})
-	for g in ["enemy_projectile", "coin", "core", "rocket", "nail", "magnet"]:
+	for g in ["enemy_projectile", "coin", "core", "rocket"]:
 		for n in get_tree().get_nodes_in_group(g):
 			n.queue_free()
 	await _frames(5)
@@ -69,15 +69,15 @@ func run() -> int:
 	var hs: Dictionary = w.hud_state()
 	_check("hud_state has 5 slots", hs["slots"].size() == 5)
 	_check("only revolver+shotgun unlocked by default", w.is_unlocked("revolver") and w.is_unlocked("shotgun")
-		and not w.is_unlocked("nailgun") and not w.is_unlocked("railcannon") and not w.is_unlocked("rocket"))
+		and not w.is_unlocked("minigun") and not w.is_unlocked("railcannon") and not w.is_unlocked("rocket"))
 	await _tap("weapon_1")
 	var before: int = w.current
 	await _tap("weapon_3")
 	_check("locked slot 3 ignored", w.current == before)
-	for id in ["nailgun", "railcannon", "rocket"]:
+	for id in ["minigun", "railcannon", "rocket"]:
 		w.unlock(id)
 	await _tap("weapon_3")
-	_check("3 selects nailgun after unlock", w.current == 2)
+	_check("3 selects minigun after unlock", w.current == 2 and w.weapons[2].id == "minigun")
 	await _tap("weapon_next")
 	_check("wheel next -> railcannon", w.current == 3)
 	await _tap("weapon_next")
@@ -91,42 +91,34 @@ func run() -> int:
 		_check("hud bars for slot %d" % (i + 1), st["bars"].size() >= 1 and st["label"] != "", st["label"])
 	await _secs(0.4)
 
-	# --- nailgun kills a husk
+	# --- minigun: spin-up, then a stream that kills a husk (0.8.0)
 	w._switch_to(2)
 	await _secs(0.4)
+	var mg: Node = w.weapons[2]
 	var k0 := kills
 	var h := await _spawn_frozen(Vector3(-20, 0.1, 16))
 	p.look_at_point(h.global_position + Vector3.UP * 1.0)
+	var shots0: int = mg._shot
 	Input.action_press("fire")
+	await _secs(0.2)
+	_check("minigun does not fire before it spins up", mg._shot == shots0 and mg._spin > 0.2, "spin %.2f" % mg._spin)
 	for i in 360:
 		await get_tree().physics_frame
 		if kills > k0:
 			break
 	Input.action_release("fire")
-	_check("nailgun stream kills husk", kills == k0 + 1)
-	await _secs(0.3)
-
-	# --- magnet bends nails into orbit
-	await _cleanup()
-	p.look_at_point(Vector3(-20, 1.0, 12))
-	await _tap("alt_fire")
-	await _secs(0.6)
-	var mags := get_tree().get_nodes_in_group("magnet")
-	_check("magnet thrown and stuck", mags.size() == 1 and mags[0].attached, "count %d" % mags.size())
-	p.look_at_point(Vector3(-17, 1.5, 12))   # aim beside the magnet
+	_check("minigun stream kills husk", kills == k0 + 1 and mg._shot - shots0 >= 5, "%d shots" % (mg._shot - shots0))
+	await _secs(0.8)
+	# SPINNER: RMB keeps the barrels spinning without shooting
+	var s0: int = mg._shot
+	Input.action_press("alt_fire")
+	await _secs(0.7)
+	_check("SPINNER: RMB spins the barrels without firing", mg._spin > 0.95 and mg._shot == s0, "spin %.2f" % mg._spin)
 	Input.action_press("fire")
-	await _secs(0.5)
+	await _frames(4)
 	Input.action_release("fire")
-	var pulled := 0
-	for n in get_tree().get_nodes_in_group("nail"):
-		if n.magnetized:
-			pulled += 1
-	_check("magnet pulls nails", pulled >= 3, "%d magnetized" % pulled)
-	for i in 4:
-		await _tap("alt_fire")
-		await _frames(4)
-	await _frames(5)
-	_check("max 3 magnets", get_tree().get_nodes_in_group("magnet").size() <= 3)
+	Input.action_release("alt_fire")
+	_check("pre-spun minigun fires instantly", mg._shot > s0)
 	await _cleanup()
 
 	# --- railcannon pierces 3 husks + pushes player

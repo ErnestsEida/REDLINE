@@ -121,6 +121,7 @@ func _ready() -> void:
 	_head_mat.emission_energy_multiplier = 0.0
 	_build_visual(_body_mat, _head_mat)
 	visual.scale = Vector3.ONE * size_mult
+	_optimize_visual()
 
 	# hitboxes (Area3D, layer HITBOX) - hitscan rays hit these, not the movement capsule
 	_build_hitboxes()
@@ -140,6 +141,33 @@ func _ready() -> void:
 			visible = false
 			set_physics_process(false)
 			queue_free.call_deferred()
+
+## 0.9.1 perf: merge static rig meshes, and let one invisible capsule cast the shadow instead of
+## every body part (shadow passes were most of the draw calls in big fights). Bosses keep real shadows.
+static var _headless := -1
+func _optimize_visual() -> void:
+	if rig != null:
+		rig.merge_static(str(get_script().resource_path))
+	if self is BossBase:
+		return
+	for g in visual.find_children("*", "GeometryInstance3D", true, false):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var proxy := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = maxf(0.2, hit_radius / maxf(size_mult, 0.01))
+	cm.height = maxf(body_height / maxf(size_mult, 0.01), cm.radius * 2.0)
+	cm.radial_segments = 8
+	cm.rings = 2
+	proxy.mesh = cm
+	proxy.position.y = cm.height * 0.5
+	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	proxy.name = "ShadowProxy"
+	visual.add_child(proxy)
+
+static func headless() -> bool:
+	if _headless < 0:
+		_headless = 1 if DisplayServer.get_name() == "headless" else 0
+	return _headless == 1
 
 func _build_hitboxes() -> void:
 	_add_hitbox(false, CapsuleShape3D.new(), Vector3(0, (body_height - head_radius * 2.0) * 0.5, 0))
@@ -222,14 +250,34 @@ func current_speed_mult() -> float:
 	var m := speed_mult * Tuning.enemy_speed_mult
 	if berserk and hp < max_hp * 0.5:
 		m *= 1.4
+	if chill_t > 0.0:
+		m *= 0.55   # 0.9.0 Frost Rounds
 	return m
 
+## 0.9.0 Frost Rounds: slow for t seconds (host; clients forward with Net.request_call).
+var chill_t := 0.0
+func apply_chill(t: float) -> void:
+	if net_puppet:
+		Net.request_call(self, "apply_chill", [t])
+		return
+	chill_t = maxf(chill_t, t)
+
 func _physics_process(delta: float) -> void:
+	if chill_t > 0.0:
+		chill_t -= delta
 	if dead:
 		return
 	if net_puppet:
 		_puppet_physics(delta)
 		return
+	# 0.9.1 perf: enemies far from their target think + move every 2nd physics tick (with 2x delta)
+	if _far and not is_boss:
+		_lod_acc += delta
+		_lod_flip = not _lod_flip
+		if _lod_flip:
+			return
+		delta = _lod_acc
+	_lod_acc = 0.0
 	_retarget_t -= delta
 	if player == null or not is_instance_valid(player) or player.dead or _retarget_t <= 0.0:
 		_retarget_t = 1.0
@@ -243,6 +291,7 @@ func _physics_process(delta: float) -> void:
 	_since_hit += delta
 	var to_p := player.global_position - global_position
 	var dist := Vector2(to_p.x, to_p.z).length()
+	_far = dist > LOD_FAR
 
 	var move := Vector3.ZERO
 	if state == "stagger":
@@ -251,10 +300,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		move = _ai(delta, to_p, dist) * current_speed_mult()
 
+	var step_k := delta / maxf(get_physics_process_delta_time(), 0.0001)   # 2 when LOD-skipping
 	if flying:
 		_knock = _knock.move_toward(Vector3.ZERO, 30.0 * delta)
 		velocity = move + _knock
-		move_and_slide()
+		_slide_scaled(step_k)
 	else:
 		_knock = _knock.move_toward(Vector3.ZERO, 25.0 * delta)
 		velocity.x = move.x + _knock.x
@@ -265,7 +315,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= Tuning.gravity * delta
 		if is_on_floor() and velocity.y < 0.0:
 			velocity.y = -1.0
-		move_and_slide()
+		_slide_scaled(step_k)
 
 	# face the player (smoothly)
 	var flat := Vector3(to_p.x, 0.0, to_p.z)
@@ -283,6 +333,21 @@ func _physics_process(delta: float) -> void:
 			_net_snap_t = NET_SNAP_RATE
 			_net_queue_snapshot()
 
+const LOD_FAR := 32.0
+var _far := false
+var _lod_flip := false
+var _lod_acc := 0.0
+
+## move_and_slide that covers `k` physics ticks (k = 2 for LOD-skipped enemies).
+func _slide_scaled(k: float) -> void:
+	if k > 1.01:
+		var v := velocity
+		velocity = v * k
+		move_and_slide()
+		velocity = velocity / k
+	else:
+		move_and_slide()
+
 ## Override to stop turning toward the player (e.g. during a lunge).
 func _should_face_player() -> bool:
 	return state != "lunge"
@@ -297,15 +362,36 @@ func _elite_tick(delta: float, dist: float) -> void:
 			if dist < 3.5 * size_mult and absf(player.global_position.y - global_position.y) < 3.0:
 				player.take_damage(dmg(4.0), global_position, "burn")
 
+var _anim_acc := 0.0
+var _anim_frame := 0
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 8.0)
 	_body_mat.emission_energy_multiplier = _flash * 2.0
 	_head_mat.emission_energy_multiplier = _flash * 2.0 + _windup_glow * 3.0
 	if rig:
 		rig.windup = _windup_glow
-	_animate(delta)
 	if _shield_mesh:
 		_shield_mesh.visible = shield_hp > 0.0
+	# 0.9.1 perf: animation LOD - far enemies animate at a lower rate, a headless server not at all
+	if headless() and not Game.autotest:
+		return
+	_anim_acc += delta
+	_anim_frame += 1
+	# near (< 12 m): every frame; otherwise capped at 60 Hz, 30 Hz past 30 m, 15 Hz past 50 m
+	var min_dt := 0.0
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and not is_boss:
+		var d2 := cam.global_position.distance_squared_to(global_position)
+		if d2 > 2500.0:
+			min_dt = 1.0 / 15.0
+		elif d2 > 900.0:
+			min_dt = 1.0 / 30.0
+		elif d2 > 144.0:
+			min_dt = 1.0 / 60.0
+	if _anim_acc < min_dt:
+		return
+	_animate(_anim_acc)
+	_anim_acc = 0.0
 
 ## Steering toward a point using the navmesh (falls back to straight line) plus separation.
 func _nav_dir_to(target: Vector3, delta: float) -> Vector3:
@@ -344,7 +430,7 @@ func _set_state(s: String) -> void:
 # ------------------------------------------------------------------ damage
 ## Headshot multiplier per damage source (applied once, centrally; weapons just set info.head).
 const HEAD_MULTS := {"revolver": 2.0, "piercer": 2.0, "sharpshooter": 2.0, "rail": 2.0, "railcannon": 2.0,
-	"nail": 1.75, "nail_burn": 1.75, "shotgun": 1.6, "sawblade": 1.5, "cannonball": 1.5, "punch": 1.5, "knuckle": 1.5}
+	"minigun": 1.5, "minigun_burn": 1.5, "shotgun": 1.6, "sawblade": 1.5, "cannonball": 1.5, "punch": 1.5, "knuckle": 1.5}
 
 static func head_mult_for(source: String) -> float:
 	if source in ["revolver", "piercer", "sharpshooter"]:

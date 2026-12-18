@@ -27,23 +27,23 @@ static func online() -> bool:
 static func tracer(from: Vector3, to: Vector3, color: Color, width := 0.04, life := 0.08) -> void:
 	_fx_tracer(from, to, color, width, life)
 	if online():
-		Net.broadcast_static(SELF, "_fx_tracer", [from, to, color, width, life])
+		Net.queue_fx(SELF, "_fx_tracer", [from, to, color, width, life])
 
 static func flash(pos: Vector3, color: Color, energy := 4.0, rng := 6.0, life := 0.08) -> void:
 	_fx_flash(pos, color, energy, rng, life)
 	if online():
-		Net.broadcast_static(SELF, "_fx_flash", [pos, color, energy, rng, life])
+		Net.queue_fx(SELF, "_fx_flash", [pos, color, energy, rng, life])
 
 static func burst(pos: Vector3, color: Color, amount := 16, speed := 6.0, size := 0.08, life := 0.5,
 		normal := Vector3.UP, spread := 60.0, gravity := -20.0) -> void:
 	_fx_burst(pos, color, amount, speed, size, life, normal, spread, gravity)
 	if online():
-		Net.broadcast_static(SELF, "_fx_burst", [pos, color, amount, speed, size, life, normal, spread, gravity])
+		Net.queue_fx(SELF, "_fx_burst", [pos, color, amount, speed, size, life, normal, spread, gravity])
 
 ## Sound at a world position, heard by everybody.
 static func sound(sound_name: String, pos: Vector3, volume_db := 0.0) -> void:
 	if online():
-		Net.broadcast_static(SELF, "_fx_sound", [sound_name, pos, volume_db])
+		Net.queue_fx(SELF, "_fx_sound", [sound_name, pos, volume_db])
 
 static func _scene() -> Node:
 	var t := Engine.get_main_loop() as SceneTree
@@ -160,7 +160,7 @@ func _physics_process(delta: float) -> void:
 			var v = n.get("velocity")
 			st[key] = [n.global_position, v if v is Vector3 else Vector3.ZERO]
 		if not st.is_empty():
-			Net.broadcast_static(SELF, "_ghost_states", [st])
+			Net.queue_fx(SELF, "_ghost_states", [st])
 	# viewers: move ghosts toward the latest known position (+ short extrapolation)
 	for key in ghosts.keys():
 		var g: Dictionary = ghosts[key]

@@ -159,6 +159,7 @@ func _receive() -> void:
 			"difficulty": str(data.get("difficulty", "")),
 			"round": int(data.get("round", 0)),
 			"map": str(data.get("map", "")),
+			"dedicated": bool(data.get("dedicated", false)),
 			"ping": int(_servers[key].get("ping", -1)) if _servers.has(key) else -1,
 			"_src": src_port,
 			"_seen": Time.get_ticks_msec(),

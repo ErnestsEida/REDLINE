@@ -137,7 +137,7 @@ static func play_snd(e: Node, kind: String, volume_db := 0.0, fallback := "") ->
 static func sound_at(sound: String, pos: Vector3, volume_db := 0.0) -> void:
 	_play_at(sound, pos, volume_db)
 	if Net.is_online() and Net.is_host():
-		Net.broadcast_static("res://scripts/enemies/enemy_net.gd", "_play_at", [sound, pos, volume_db])
+		Net.queue_fx("res://scripts/enemies/enemy_net.gd", "_play_at", [sound, pos, volume_db])
 
 static func _play_at(sound: String, pos: Vector3, volume_db: float) -> void:
 	if Sfx.has_sound(sound):

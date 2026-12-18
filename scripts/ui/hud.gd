@@ -12,7 +12,7 @@ var director: Node          # RoundDirector (optional)
 var level: Node             # legacy (unused)
 
 const HP_W := 320.0
-const SLOT_NAMES := {"revolver": "REV", "shotgun": "SHOT", "nailgun": "NAIL", "railcannon": "RAIL", "rocket": "RCKT"}
+const SLOT_NAMES := {"revolver": "REV", "shotgun": "SHOT", "minigun": "MINI", "railcannon": "RAIL", "rocket": "RCKT"}
 
 var _root: Control
 var _vignette: ColorRect

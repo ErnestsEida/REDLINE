@@ -5,11 +5,11 @@ extends Node3D
 ##   1 Revolver (press again = PIERCER <-> MARKSMAN)   2 Shotgun   3 Nailgun   4 Railcannon   5 Rocket launcher
 
 enum Weapon { REVOLVER, SHOTGUN, NAILGUN, RAILCANNON, ROCKET }
-const WEAPON_IDS := ["revolver", "shotgun", "nailgun", "railcannon", "rocket"]
+const WEAPON_IDS := ["revolver", "shotgun", "minigun", "railcannon", "rocket"]
 const WEAPON_SCRIPTS := [
 	preload("res://scripts/weapons/revolver.gd"),
 	preload("res://scripts/weapons/shotgun.gd"),
-	preload("res://scripts/weapons/nailgun.gd"),
+	preload("res://scripts/weapons/minigun.gd"),
 	preload("res://scripts/weapons/railcannon.gd"),
 	preload("res://scripts/weapons/rocket_launcher.gd"),
 ]
@@ -324,7 +324,7 @@ func _on_kill(_e: Node, info: Dictionary) -> void:
 	match src:
 		"revolver", "piercer", "coin": w = "revolver"
 		"shotgun", "core_shot": w = "shotgun"
-		"nail": w = "nailgun"
+		"minigun", "minigun_burn": w = "minigun"
 		"rail": w = "railcannon"
 		"explosion": w = "explosive"
 		"punch", "parry", "slam": w = "arm"

@@ -125,6 +125,11 @@ func apply_net_state(d: Dictionary) -> void:
 			if Run.round == 0:
 				Events.hud_message.emit("%s\nROUND %d" % [map.map_name if map else "", 1], breather_left)
 		"upgrade":
+			# 0.9.0: same beat as the host before the cards appear (no misclick on the last shot)
+			if not Game.autotest:
+				await get_tree().create_timer(1.6).timeout
+				if state != "upgrade" or upgrade_screen != null:
+					return
 			open_upgrade_screen()
 		"portal":
 			open_portal()
@@ -362,13 +367,18 @@ func _round_cleared() -> void:
 	_net_state("round_clear")
 	if n % UPGRADE_EVERY == 0:
 		state = "upgrade"
-		_host_picked = false
+		_host_picked = Net.dedicated   # a dedicated server has nothing to pick
 		_pending_picks.clear()
 		for id in Net.players:
 			if id != Net.local_id():
 				_pending_picks[id] = true
 		_net_state()
-		await get_tree().create_timer(0.8 if not Game.autotest else 0.05).timeout
+		# 0.9.0: co-op has no slow-mo, so give a longer beat before the cards appear
+		if Net.dedicated:
+			if _pending_picks.is_empty():
+				_after_clear()
+			return   # wait for the players' picks (net_upgrade_picked)
+		await get_tree().create_timer((1.6 if Net.is_online() else 0.8) if not Game.autotest else 0.05).timeout
 		if state != "upgrade":
 			return
 		open_upgrade_screen()

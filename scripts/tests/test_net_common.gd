@@ -95,9 +95,10 @@ func _connect_stage() -> void:
 	Game.set_meta("net_inbox", [])
 	set_stage(0)
 	if is_host():
+		Net.dedicated = wants_dedicated()
 		var err := Net.host("Host")
 		check("host() opens the server", err == OK, error_string(err))
-		var ok := await wait_until(func(): return Net.players.size() == nclients + 1, 30.0)
+		var ok := await wait_until(func(): return Net.players.size() == nclients + (0 if Net.dedicated else 1), 30.0)
 		check("all %d clients joined the lobby" % nclients, ok, "players=%d" % Net.players.size())
 		await secs(0.3)
 		Net.start_game({"difficulty": 1})
@@ -111,6 +112,7 @@ func _connect_stage() -> void:
 			Net.leave()
 			await secs(0.5)
 		check("joined the host", joined)
+		Net.set_ready(true)   # a dedicated server starts once everyone is ready
 		await wait_until(func(): return Net.in_game, 40.0)
 	await secs(30.0)   # the scene change normally frees this node long before; safety net
 	check("game started", false, "no scene change")
@@ -128,6 +130,10 @@ func finish() -> void:
 
 func _expected_done() -> int:
 	return nclients
+
+## Override: true = the host process acts as a dedicated server (no player of its own).
+func wants_dedicated() -> bool:
+	return false
 
 ## Override.
 func scenario(_stage: int) -> int:

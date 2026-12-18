@@ -46,6 +46,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.part("pelvis", "", Vector3(0, 0.95, 0))
 	# robe: a cone hanging from the waist, plus tattered strips
 	var robe := Mk.cylinder(0.25, 1.05, bm, Vector3(0, -0.45, 0))
+	robe.mesh = robe.mesh.duplicate()   # shared primitive cache
 	(robe.mesh as CylinderMesh).bottom_radius = 0.55
 	rig.attach("pelvis", robe)
 	for i in 5:
@@ -60,6 +61,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.attach("chest", Mk.box(Vector3(0.1, 0.36, 0.05), dark, Vector3(0, 0.2, -0.16)))   # sash
 	rig.part("collar", "chest", Vector3(0, 0.38, 0))
 	var col := Mk.cylinder(0.3, 0.14, dark, Vector3(0, 0.02, 0))
+	col.mesh = col.mesh.duplicate()   # shared primitive cache
 	(col.mesh as CylinderMesh).top_radius = 0.18
 	rig.attach("collar", col)
 	rig.part("neck", "chest", Vector3(0, 0.42, 0))

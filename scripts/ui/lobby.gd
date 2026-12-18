@@ -443,7 +443,7 @@ func _fill_servers() -> void:
 		var ip := str(s.get("ip", ""))
 		bg.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				if ev.double_click and why == "":
+				if ev.double_click and (why == "" or why == "IN GAME"):
 					join_ip(ip)
 				else:
 					_selected_server = skey
@@ -477,10 +477,13 @@ func _fill_servers() -> void:
 		var ping := int(s.get("ping", -1))
 		var pcol := Color(0.55, 1.0, 0.6) if ping < 30 else (Color(1.0, 0.85, 0.4) if ping < 80 else UiTheme.RED_HOT)
 		row.add_child(_cell(("%d ms" % ping) if ping >= 0 else "...", SERVER_COLS[5][2], pcol if ping >= 0 else UiTheme.TEXT_DIM))
-		row.add_child(_cell(why if why != "" else "OPEN", SERVER_COLS[6][2], UiTheme.RED_HOT if why != "" else Color(0.55, 1.0, 0.6)))
-		var b := UiTheme.button("JOIN", func(): join_ip(ip), SERVER_COLS[7][2])
+		var stxt := why if why != "" else "OPEN"
+		if s.get("dedicated", false):
+			stxt += " (SERVER)"
+		row.add_child(_cell(stxt, SERVER_COLS[6][2], UiTheme.RED_HOT if why != "" else Color(0.55, 1.0, 0.6)))
+		var b := UiTheme.button("REJOIN" if why == "IN GAME" else "JOIN", func(): join_ip(ip), SERVER_COLS[7][2])
 		b.name = "JoinServer"
-		b.disabled = why != ""
+		b.disabled = why != "" and why != "IN GAME"   # 0.9.0: in-game servers take back players of that run
 		row.add_child(b)
 		_server_list.add_child(bg)
 		idx += 1
@@ -611,6 +614,9 @@ func _refresh_room() -> void:
 	_room_title.text = ("LOBBY - " + host_name) if host_name != "" else "LOBBY"
 	var info := []
 	var opts: Dictionary = net.lobby_options if net != null and "lobby_options" in net and net.lobby_options is Dictionary else {}
+	if opts.get("dedicated", false):
+		_room_title.text = "DEDICATED SERVER"
+		info.append("THE GAME STARTS WHEN EVERYONE IS READY")
 	var d := int(opts.get("difficulty", difficulty))
 	info.append("DIFFICULTY: " + DIFF_NAMES[clampi(d, 0, 4)])
 	if _is_host() and _online():

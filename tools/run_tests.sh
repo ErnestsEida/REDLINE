@@ -13,6 +13,8 @@ run stress --map=res://scripts/maps/foundry.gd
 run maps3 --map=res://scripts/tests/empty_map.gd --no-rounds
 run events --map=res://scripts/tests/test_range_map.gd --no-rounds
 run upgrades --map=res://scripts/tests/test_range_map.gd --no-rounds
+run powerups --map=res://scripts/tests/test_range_map.gd --no-rounds
+run arsenal --map=res://scripts/tests/test_range_map.gd --no-rounds
 run lobby --map=res://scripts/tests/test_range_map.gd --no-rounds
 run avatar --map=res://scripts/tests/test_range_map.gd --no-rounds
 for s in run meta menus audio audio03; do [ -f scripts/tests/test_$s.gd ] && run $s; done

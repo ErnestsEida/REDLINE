@@ -51,28 +51,113 @@ func attach(part_name: String, node: Node3D) -> Node3D:
 	return node
 
 ## Change a part's rest transform after building (apply() overwrites node transforms every frame).
+## 0.9.1 perf: after building, merge the static meshes on each part into one mesh per material
+## (an enemy drops from ~40 draw calls to ~10). Attached meshes are never referenced by enemy code
+## (rig.attach return values are not kept), so this is safe; elite decorations are added afterwards.
+## Merged geometry is cached per enemy type + part, so later spawns of the same type are cheap.
+static var _merge_cache := {}
+
+func merge_static(type_key: String) -> int:
+	var merged := 0
+	for pname in parts:
+		var pivot: Node3D = parts[pname]
+		var groups := {}
+		var order := []
+		for c in pivot.get_children():
+			if not (c is MeshInstance3D) or c.get_child_count() > 0 or not c.visible or c.mesh == null \
+					or c.get_script() != null or c.has_meta("no_merge") or c.mesh.get_surface_count() != 1:
+				continue
+			var m: Material = c.material_override if c.material_override else c.mesh.surface_get_material(0)
+			if m == null:
+				continue
+			if not groups.has(m):
+				groups[m] = []
+				order.append(m)
+			groups[m].append(c)
+		for m in order:
+			var list: Array = groups[m]
+			if list.size() < 2:
+				continue
+			var sig := "%s|%s" % [type_key, pname]
+			for c in list:
+				sig += "|%d|%s" % [c.mesh.get_instance_id(), c.transform]
+			var am: Mesh = _merge_cache.get(sig, null)
+			if am == null:
+				var st := SurfaceTool.new()
+				for c in list:
+					st.append_from(c.mesh, 0, c.transform)
+				am = st.commit()
+				_merge_cache[sig] = am
+			var mi := MeshInstance3D.new()
+			mi.name = "Merged"
+			mi.mesh = am
+			mi.material_override = m
+			pivot.add_child(mi)
+			for c in list:
+				pivot.remove_child(c)
+				c.free()
+				merged += 1
+	return merged
+
 func set_rest(name: String, pos: Vector3, rot_deg := Vector3.ZERO) -> void:
 	_rest_pos[name] = pos
 	_rest_rot[name] = rot_deg
+	if _built and _idx.has(name):
+		_rp[_idx[name]] = pos
+		_rr[_idx[name]] = rot_deg
+
+# 0.9.1 perf: per-frame animation runs on packed arrays instead of string-keyed dictionaries
+var _built := false
+var _idx := {}
+var _nodes: Array[Node3D] = []
+var _rr := PackedVector3Array()
+var _rp := PackedVector3Array()
+var _cr := PackedVector3Array()
+var _cp := PackedVector3Array()
+var _tr := PackedVector3Array()
+var _tp := PackedVector3Array()
+var _spine_i := -1
+var _head_i := -1
+
+func _build_arrays() -> void:
+	_built = true
+	for name in parts:
+		_idx[name] = _nodes.size()
+		_nodes.append(parts[name])
+		_rr.append(_rest_rot[name])
+		_rp.append(_rest_pos[name])
+		_cr.append(Vector3.ZERO)
+		_cp.append(Vector3.ZERO)
+		_tr.append(Vector3.ZERO)
+		_tp.append(Vector3.ZERO)
+	_spine_i = _idx.get("spine", -1)
+	_head_i = _idx.get("head", -1)
 
 func has(name: String) -> bool:
 	return parts.has(name)
 
 # ------------------------------------------------------------------ per-frame API
 func begin() -> void:
-	for k in parts:
-		_target[k] = Vector3.ZERO
-		_target_pos[k] = Vector3.ZERO
+	if not _built:
+		_build_arrays()
+	_tr.fill(Vector3.ZERO)
+	_tp.fill(Vector3.ZERO)
 
 ## Adds a rotation offset (degrees) to a part for this frame.
 func pose(name: String, deg: Vector3) -> void:
-	if parts.has(name):
-		_target[name] += deg
+	if not _built:
+		_build_arrays()
+	var i: int = _idx.get(name, -1)
+	if i >= 0:
+		_tr[i] += deg
 
 ## Adds a position offset to a part for this frame.
 func offset(name: String, v: Vector3) -> void:
-	if parts.has(name):
-		_target_pos[name] += v
+	if not _built:
+		_build_arrays()
+	var i: int = _idx.get(name, -1)
+	if i >= 0:
+		_tp[i] += v
 
 ## Mirrored pose for _l/_r pairs: roll/yaw flipped on the right side.
 func pose_pair(base: String, deg: Vector3) -> void:
@@ -83,16 +168,23 @@ func apply(delta: float) -> void:
 	_t += delta
 	var k := 1.0 - exp(-smooth * delta)
 	_flinch = _flinch.lerp(Vector3.ZERO, 1.0 - exp(-8.0 * delta))
-	for name in parts:
-		_cur[name] = (_cur[name] as Vector3).lerp(_target[name], k)
-		_cur_pos[name] = (_cur_pos[name] as Vector3).lerp(_target_pos[name], k)
-		var extra := Vector3.ZERO
-		if name == "spine":
-			extra = _flinch
-		elif name == "head":
-			extra = _flinch * 0.6
-		parts[name].rotation_degrees = _rest_rot[name] + _cur[name] + extra
-		parts[name].position = _rest_pos[name] + _cur_pos[name]
+	if not _built:
+		_build_arrays()
+	for i in _nodes.size():
+		var n: Node3D = _nodes[i]
+		if not is_instance_valid(n):
+			continue
+		var cr := _cr[i].lerp(_tr[i], k)
+		var cp := _cp[i].lerp(_tp[i], k)
+		_cr[i] = cr
+		_cp[i] = cp
+		var rot := _rr[i] + cr
+		if i == _spine_i:
+			rot += _flinch
+		elif i == _head_i:
+			rot += _flinch * 0.6
+		n.rotation_degrees = rot
+		n.position = _rp[i] + cp
 
 # ------------------------------------------------------------------ animation building blocks
 ## Biped walk cycle. `amount` 0..1 (usually speed / reference speed). Emits `step` on foot plants.

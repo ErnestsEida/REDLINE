@@ -70,6 +70,51 @@ func _ready() -> void:
 	build()
 	nav_region.bake_navigation_mesh(false)
 	_build_environment()
+	_merge_static_meshes()
+
+## 0.9.1 perf: the map is hundreds of separate boxes (one draw call each, x shadow cascades).
+## After build(), every static mesh (on StaticBody3Ds, deco/trim on the map root) is merged into one
+## mesh per material per 32 m cell (cells keep frustum culling). Movers, hazards and pads are untouched.
+const MERGE_CELL := 32.0
+func _merge_static_meshes() -> void:
+	var groups := {}    # key -> {mat, shadow, items: [MeshInstance3D]}
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c is AnimatableBody3D or c is Area3D or (c is Node3D and str(c.name).begins_with("Hazard_")):
+				continue
+			if c is MeshInstance3D:
+				if c.get_child_count() == 0 and c.visible and c.mesh != null and c.get_script() == null \
+						and c.mesh.get_surface_count() == 1 and (n == self or n == nav_region or n is StaticBody3D):
+					var m: Material = c.material_override if c.material_override else c.mesh.surface_get_material(0)
+					if m != null and not c.has_meta("no_merge"):
+						var p: Vector3 = c.global_position
+						var cell := Vector3i(floori(p.x / MERGE_CELL), 0, floori(p.z / MERGE_CELL))
+						var key := "%d|%s|%d" % [m.get_instance_id(), cell, c.cast_shadow]
+						if not groups.has(key):
+							groups[key] = {"mat": m, "shadow": c.cast_shadow, "items": []}
+						groups[key]["items"].append(c)
+						continue
+			stack.append(c)
+	var inv := global_transform.affine_inverse()
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var items: Array = g["items"]
+		if items.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		for c in items:
+			st.append_from(c.mesh, 0, inv * c.global_transform)
+		var mi := MeshInstance3D.new()
+		mi.name = "StaticMerged"
+		mi.mesh = st.commit()
+		mi.material_override = g["mat"]
+		mi.cast_shadow = g["shadow"]
+		add_child(mi)
+		for c in items:
+			c.get_parent().remove_child(c)
+			c.free()
 
 # ------------------------------------------------------------------ override these
 func build() -> void:
@@ -282,6 +327,7 @@ func pillar(base: Vector3, radius: float, height: float, material: Material = nu
 	sb.add_child(cs)
 	var m: Material = material if material else mat_wall
 	var mi := Mk.cylinder(radius, height, m)
+	mi.mesh = mi.mesh.duplicate()
 	(mi.mesh as CylinderMesh).radial_segments = 16
 	sb.add_child(mi)
 	if with_caps:

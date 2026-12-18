@@ -261,7 +261,7 @@ func _test_screens() -> void:
 	beacon.update_info({"in_game": true})
 	await _secs(1.6)
 	var jb: Button = lp.find_child("JoinServer", true, false)
-	_check("in-game server can't be joined", jb != null and jb.disabled)
+	_check("in-game server offers REJOIN (0.9.0: the host decides by IP)", jb != null and not jb.disabled and jb.text == "REJOIN")
 	beacon.update_info({"in_game": false})
 	await _secs(1.6)
 	jb = lp.find_child("JoinServer", true, false)

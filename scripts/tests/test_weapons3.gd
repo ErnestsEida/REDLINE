@@ -61,7 +61,7 @@ func _cleanup() -> void:
 	_release_all()
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.die({"source": "test"})
-	for g in ["enemy_projectile", "coin", "core", "rocket", "nail", "magnet", "sawblade", "cannonball"]:
+	for g in ["enemy_projectile", "coin", "core", "rocket", "sawblade", "cannonball"]:
 		for n in get_tree().get_nodes_in_group(g):
 			n.queue_free()
 	await _frames(5)
@@ -107,7 +107,7 @@ func run() -> int:
 	var v0: int = w.weapons[1].variant
 	await _tap("weapon_2")
 	_check("shotgun: SAWBLADE locked by default", w.weapons[1].variant == v0)
-	for id in ["var_shotgun_1", "var_nailgun_1", "var_railcannon_1", "var_rocket_1"]:
+	for id in ["var_shotgun_1", "var_minigun_1", "var_railcannon_1", "var_rocket_1"]:
 		_unlock_card(id)
 	await _tap("weapon_2")
 	_check("shotgun: card unlocks SAWBLADE", w.weapons[1].variant == 1, w.weapon_label())
@@ -239,14 +239,13 @@ func run() -> int:
 	core.position = Vector3(-20, 1.6, 18)
 	main.add_child(core)
 	core.set_physics_process(false)
-	var nail: Node3D = load("res://scripts/weapons/nail.gd").new()
-	nail.velocity = Vector3(0, 0, -60)
-	nail.burning = true
-	nail.position = Vector3(-20, 1.6, 20)
-	main.add_child(nail)
 	var ig0: int = styles.get("IGNITION", 0)
-	await _frames(10)
-	_check("burning nail ignites a core it passes", not is_instance_valid(core) and styles.get("IGNITION", 0) > ig0)
+	var mgw: Node = w.weapons[2]
+	p.look_at_point(core.global_position + Vector3(0, 0, -2))
+	await _frames(2)
+	mgw._fire_bullet(true)   # one DRAGON'S BREATH round past the core
+	await _frames(4)
+	_check("dragon's breath round ignites a core it passes", not is_instance_valid(core) and styles.get("IGNITION", 0) > ig0)
 
 	# coin punch
 	await _cleanup()

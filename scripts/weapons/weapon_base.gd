@@ -83,6 +83,11 @@ func variant_color() -> Color:
 func fired() -> void:
 	if mgr != null:
 		mgr.note_fire(id, variant, aim())
+	# Feedbacker PARRY CHARGE: this shot still deals x2 (Tuning updates next frame), then it's used up
+	if player != null and player.arms != null and player.arms.parry_charge > 0.0:
+		player.arms.parry_charge = 0.0
+		Run.parry_damage_mult = 1.0
+		WeaponNet.flash(muzzle_pos(), Color(1.0, 0.85, 0.3), 6.0, 6.0, 0.12)
 
 # ------------------------------------------------------------------ virtuals
 func build() -> void:
@@ -189,6 +194,8 @@ func apply_hit(res: Dictionary, dir: Vector3, damage: float, source: String, sta
 			e.take_damage({"amount": amount, "point": point, "dir": dir, "head": head,
 				"source": source, "stagger": stagger, "airborne": player.is_airborne()})
 	else:
+		if col is WorldProp:
+			WorldProp.hit(col, maxf(damage, 0.3))
 		WeaponNet.burst(point, Color(1.0, 0.8, 0.5), 6, 5.0, 0.04, 0.25, normal, 40.0)
 
 func muzzle_pos() -> Vector3:

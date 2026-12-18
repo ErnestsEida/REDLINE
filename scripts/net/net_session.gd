@@ -131,7 +131,7 @@ func _host_tick(delta: float) -> void:
 
 func _all_players() -> Array:
 	var out := []
-	if Game.player != null and is_instance_valid(Game.player):
+	if Game.player != null and is_instance_valid(Game.player) and not Game.player.ghost:
 		out.append(Game.player)
 	for id in remotes:
 		var p: Node = remotes[id]

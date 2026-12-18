@@ -194,6 +194,34 @@ func run() -> int:
 	_check("feedbacker still parries projectiles", _events["parried"] == par0 + 1 and is_instance_valid(proj) and proj.player_owned)
 	_check("parry heals", p.hp > 60.0)
 	p.hp = 100.0
+	# 0.8.0 parry charge: next shot x2
+	_check("parry grants PARRY CHARGE (x2 next shot)", a.parry_charge > 0.0 and Run.parry_damage_mult == 2.0)
+	p.weapons._switch_to(0)
+	await _secs(0.7)
+	await _tap("fire")
+	await _frames(3)
+	_check("the next shot uses up the parry charge", a.parry_charge <= 0.0 and Run.parry_damage_mult == 1.0)
+
+	# ---- 0.8.0 feedbacker combo: every 3rd chained hit is a HAYMAKER
+	await _cleanup()
+	await _place(Vector3(-20, 0.1, 25))
+	var dummy: Node = await _frozen("brute", Vector3(-20, 0.1, 23.2))
+	dummy.max_hp = 999.0
+	dummy.hp = 999.0
+	p.look_at_point(dummy.global_position + Vector3.UP * 1.2)
+	await _secs(0.3)
+	var dmgs := []
+	for i in 3:
+		var h0: float = dummy.hp
+		await _tap("punch")
+		await _frames(6)
+		dmgs.append(h0 - dummy.hp)
+		await _secs(0.3)
+	_check("feedbacker punches connect", dmgs[0] > 0.0, str(dmgs))
+	_check("3rd chained punch is a HAYMAKER (x3)", dmgs[2] > dmgs[0] * 2.5, str(dmgs))
+
+	a.switch_arm(0)
+	await _secs(KNUCKLE_CD())
 
 	# ---- projectile boost: much more damage than a plain shotgun blast
 	await _cleanup()

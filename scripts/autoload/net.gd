@@ -48,7 +48,7 @@ signal servers_found(list: Array)
 const GAME_PORT := 24565
 const DISCOVERY_PORT := 24566
 const MAX_PLAYERS := 4
-const PROTOCOL_VERSION := "redline-0.7.0"
+const PROTOCOL_VERSION := "redline-0.9.0"
 const COLORS := [Color(0.95, 0.25, 0.2), Color(0.25, 0.75, 1.0), Color(1.0, 0.8, 0.2), Color(0.4, 0.95, 0.45)]
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 
@@ -72,6 +72,11 @@ var _ping_t := 0.0
 var _ready_tokens := {}      # peer -> scene token (host)
 var _discovery: Node = null      # LanDiscovery listening for hosts (start_discovery)
 var _advertiser: Node = null     # LanDiscovery advertising our lobby (host)
+## 0.9.0 dedicated server: the host process has no player of its own (scripts/net/dedicated.gd)
+var dedicated := false
+## 0.9.0 rejoin: IPs of everyone who played in the current run (host) -> may reconnect mid-game
+var roster := {}
+var last_host_ip := ""           # client: where we joined (saved for rejoin)
 var _closing := false
 var _join_t := -1.0              # client: seconds since join() until the host accepted us
 
@@ -85,6 +90,47 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	# 0.9.0 dedicated server build / --server: skip the menu, run the headless server scene
+	if load("res://scripts/net/dedicated.gd").is_dedicated_launch() and not Game.autotest:
+		dedicated = true
+		get_tree().change_scene_to_file.call_deferred(SERVER_SCENE)
+	Events.run_ended.connect(_on_run_ended_dedicated)
+
+const SERVER_SCENE := "res://scenes/server.tscn"
+var _ded_restart_t := -1.0
+var _empty_t := 0.0
+
+func _on_run_ended_dedicated(_stats: Dictionary) -> void:
+	if dedicated and is_host():
+		_ded_restart_t = 15.0
+		print("[server] run over - restarting in 15 s")
+
+## Dedicated server housekeeping (called from _process).
+func _dedicated_tick(delta: float) -> void:
+	if not in_game:
+		return
+	if players.is_empty():
+		_empty_t += delta   # grace period: a crashed player can still rejoin
+		if _empty_t > 60.0:
+			print("[server] everybody left - back to the lobby")
+			back_to_lobby()
+		return
+	_empty_t = 0.0
+	if _ded_restart_t >= 0.0:
+		_ded_restart_t -= delta
+		if _ded_restart_t < 0.0:
+			print("[server] restarting the run")
+			host_restart()
+
+## Dedicated server: end the run and reopen the lobby (players stay connected).
+func back_to_lobby() -> void:
+	in_game = false
+	_ded_restart_t = -1.0
+	Run.active = false
+	for id in players:
+		players[id]["ready"] = false
+	_broadcast_players()
+	get_tree().change_scene_to_file.call_deferred(SERVER_SCENE)
 
 # ================================================================ queries
 func is_online() -> bool:
@@ -143,7 +189,7 @@ func name_of(peer: int) -> String:
 func host(player_name := "") -> Error:
 	leave()
 	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_server(port, MAX_PLAYERS - 1)
+	var err := _peer.create_server(port, MAX_PLAYERS if dedicated else MAX_PLAYERS - 1)
 	if err != OK:
 		_peer = null
 		last_end_reason = "connection_failed"
@@ -152,9 +198,13 @@ func host(player_name := "") -> Error:
 	local_name = _clean_name(player_name if player_name != "" else _settings_name())
 	if local_color == null or (local_color is String and local_color == ""):
 		local_color = _settings_color()
-	players = {1: _make_info(local_name, 0, local_color)}
-	players[1]["ready"] = true   # the host counts as ready
-	lobby_options = {"difficulty": Run.difficulty}
+	if dedicated:
+		players = {}             # a dedicated server is not a player
+	else:
+		players = {1: _make_info(local_name, 0, local_color)}
+		players[1]["ready"] = true   # the host counts as ready
+	lobby_options = {"difficulty": Run.difficulty, "dedicated": dedicated}
+	roster.clear()
 	in_game = false
 	_set_advertising(true)
 	lobby_updated.emit()
@@ -175,6 +225,7 @@ func join(ip: String, player_name := "") -> Error:
 	_join_t = 0.0
 	players = {}
 	in_game = false
+	last_host_ip = ip.strip_edges()
 	return OK
 
 func leave() -> void:
@@ -271,7 +322,7 @@ func advertise_info() -> Dictionary:
 		map_name = str(Game.map.map_name)
 	return {"name": name_of(1) if players.has(1) else local_name, "players": players.size(), "max": MAX_PLAYERS,
 		"version": PROTOCOL_VERSION, "in_game": in_game, "port": port,
-		"difficulty": Run.difficulty_name(d), "round": Run.round if in_game else 0, "map": map_name}
+		"difficulty": Run.difficulty_name(d), "round": Run.round if in_game else 0, "map": map_name, "dedicated": dedicated}
 
 func _set_advertising(on: bool) -> void:
 	if on:
@@ -301,8 +352,25 @@ func start_game(opts := {}) -> void:
 		o["seed"] = randi()
 	if not o.has("difficulty"):
 		o["difficulty"] = Run.difficulty
+	roster.clear()
+	for id in players:
+		_remember(id)
 	_rpc_start_game.rpc(o)
 	_rpc_start_game(o)
+
+## Host: remember a peer's IP for this run (rejoin after a crash).
+func _remember(id: int) -> void:
+	if id == 1 or _peer == null:
+		return
+	var pp := _peer.get_peer(id)
+	if pp:
+		roster[pp.get_remote_address()] = {"name": name_of(id), "color": players.get(id, {}).get("color", "")}
+
+func peer_ip(id: int) -> String:
+	if _peer == null or id == 1:
+		return "127.0.0.1"
+	var pp := _peer.get_peer(id)
+	return pp.get_remote_address() if pp else ""
 
 func _make_info(n: String, slot: int, color: Variant = null) -> Dictionary:
 	return {"name": n, "color": _norm_color(color, slot), "ready": false, "slot": slot, "ping": (0.0 if slot == 0 else -1.0)}
@@ -376,7 +444,11 @@ func _process(delta: float) -> void:
 			_end_session("timeout")
 			return
 	if not is_online():
+		_fx_queue.clear()
 		return
+	_flush_fx()
+	if dedicated:
+		_dedicated_tick(delta)
 	if is_host():
 		for id in _pending_hello.keys():
 			_pending_hello[id] += delta
@@ -403,20 +475,67 @@ func _rpc_hello(pname: String, version: String, color: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	_pending_hello.erase(id)
 	var reason := ""
+	var rejoin := false
 	if version != PROTOCOL_VERSION:
 		reason = "version_mismatch"
-	elif in_game:
-		reason = "in_game"
 	elif players.size() >= MAX_PLAYERS or _free_slot() < 0:
 		reason = "full"
+	elif in_game:
+		# 0.9.0: someone who was in this run (same IP) may come back after a crash / disconnect
+		if roster.has(peer_ip(id)) and Run.active:
+			rejoin = true
+		else:
+			reason = "in_game"
 	if reason != "":
 		_rpc_rejected.rpc_id(id, reason)
 		get_tree().create_timer(0.3).timeout.connect(func(): if _peer: _peer.disconnect_peer(id))
 		return
 	players[id] = _make_info(_clean_name(pname), _free_slot(), color if color != "" else null)
+	if rejoin:
+		players[id]["ready"] = true
+		_late_peers[id] = true
 	_broadcast_players()
 	_rpc_lobby_options.rpc_id(id, lobby_options)
 	peer_joined.emit(id)
+	if rejoin:
+		_remember(id)
+		Events.hud_message.emit("%s REJOINED" % name_of(id).to_upper(), 2.5)
+		_rpc_rejoin.rpc_id(id, {"seed": Run.seed_value, "difficulty": Run.difficulty, "map_index": Run.map_index,
+			"loop": Run.loop, "round": Run.round})
+
+var _late_peers := {}     # host: rejoined peers still waiting for their world catch-up
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_rejoin(opts: Dictionary) -> void:
+	in_game = true
+	_ready_tokens.clear()
+	entities.clear()
+	session_started.emit()
+	Run.start_coop_rejoin(opts)
+
+## Host: a rejoined peer has loaded the map -> send it everything that already exists.
+func _catch_up(peer: int) -> void:
+	_late_peers.erase(peer)
+	for id in entities.keys():
+		var n: Node = get_entity(id)
+		if n == null or n.is_queued_for_deletion():
+			continue
+		if n is EnemyBase:
+			if n.dead:
+				continue
+			var path: String = n.get_script().resource_path
+			var flags := {"boss": n.is_boss, "split": n.is_split_child, "max_hp": n.max_hp, "hp": n.hp,
+				"yaw": n.rotation.y, "shield": n.shield_hp}
+			_rpc_spawn_enemy.rpc_id(peer, id, path, n.global_position, n.elite_mods, flags)
+		elif n.has_meta("net_spawn"):
+			var info: Array = n.get_meta("net_spawn")
+			var props: Dictionary = (info[1] as Dictionary).duplicate()
+			if n is Node3D:
+				props["position"] = n.global_position
+			_rpc_spawn.rpc_id(peer, id, info[0], props)
+	var dir := _director()
+	if dir and dir.has_method("_net_state"):
+		dir._net_state()
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_rejected(reason: String) -> void:
@@ -498,7 +617,10 @@ func scene_token() -> String:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_scene_ready(token: String) -> void:
-	_ready_tokens[multiplayer.get_remote_sender_id()] = token
+	var id := multiplayer.get_remote_sender_id()
+	_ready_tokens[id] = token
+	if _late_peers.has(id) and token == scene_token():
+		_catch_up(id)
 
 ## Host: true once every connected player reported the current scene ready.
 func all_ready() -> bool:
@@ -611,6 +733,7 @@ func spawn(script_path: String, props := {}, parent: Node = null) -> Node:
 	if is_online() and not is_host():
 		return null
 	var n := _make(script_path, props)
+	n.set_meta("net_spawn", [script_path, _sanitize(props)])   # late-join catch-up
 	(parent if parent else get_tree().current_scene).add_child(n)
 	if is_online():
 		var id := register(n)
@@ -672,6 +795,29 @@ func _rpc_request_call(id: int, method: String, args: Array) -> void:
 	var n := get_entity(id)
 	if n and is_host() and n.has_method(method):
 		n.callv(method, args)
+
+## 0.9.1 perf: cosmetic one-shots (tracers, bursts, flashes, sounds, ghost positions) are queued and
+## sent once per frame as ONE unreliable packet instead of one reliable RPC each (co-op lag in big fights).
+var _fx_queue: Array = []
+func queue_fx(script_path: String, method: String, args := []) -> void:
+	if is_online():
+		_fx_queue.append([script_path, method, _sanitize(args)])
+
+func _flush_fx() -> void:
+	if _fx_queue.is_empty():
+		return
+	var i := 0
+	while i < _fx_queue.size():
+		var batch := _fx_queue.slice(i, i + 24)   # stay well under one UDP packet
+		_rpc_fx_batch.rpc(batch)
+		i += 24
+	_fx_queue.clear()
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _rpc_fx_batch(batch: Array) -> void:
+	for it in batch:
+		if it is Array and it.size() == 3 and ResourceLoader.exists(it[0]):
+			Callable(load(it[0]), it[1]).callv(it[2])
 
 func broadcast_static(script_path: String, method: String, args := []) -> void:
 	if is_online():
@@ -757,7 +903,7 @@ func send_enemy_hit(e: Node, info: Dictionary, except_peer := 0) -> void:
 		if p != 1 and p != except_peer:
 			_rpc_enemy_hit.rpc_id(p, id, clean)
 
-@rpc("authority", "call_remote", "reliable")
+@rpc("authority", "call_remote", "unreliable_ordered")   # 0.9.1: cosmetic only (hp comes with snapshots)
 func _rpc_enemy_hit(id: int, info: Dictionary) -> void:
 	var e := get_entity(id)
 	if e and e.has_method("net_remote_hit"):

@@ -210,7 +210,7 @@ func take_damage(info: Dictionary) -> void:
 		if src in ["explosion", "core_shot", "rocket", "rocket_blast", "rail", "railcannon"]:
 			armor = 0.7
 		i["amount"] = float(i.get("amount", 1.0)) * armor
-		if src in ["revolver", "nail", "nailgun", "shotgun"]:
+		if src in ["revolver", "minigun", "shotgun"]:
 			Mk.burst(get_tree().current_scene, i.get("point", global_position + Vector3.UP), Color(1, 0.85, 0.5), 5, 5.0, 0.04, 0.2, -Vector3(i.get("dir", Vector3.UP)), 50.0)
 	super.take_damage(i)
 

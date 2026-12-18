@@ -20,7 +20,7 @@ const STATE_NORMAL := 0
 const STATE_DASH := 1
 const STATE_SLIDE := 2
 const STATE_SLAM := 3
-const WEAPON_IDS := ["revolver", "shotgun", "nailgun", "railcannon", "rocket"]
+const WEAPON_IDS := ["revolver", "shotgun", "minigun", "railcannon", "rocket"]
 const VARIANT_TINTS := [Color(0.3, 0.85, 1.0), Color(1.0, 0.78, 0.2), Color(1.0, 0.3, 0.5)]
 const RUN_REF_SPEED := 15.0
 
@@ -369,15 +369,15 @@ func _build_weapons() -> void:
 	VM.box(s, Vector3(0.05, 0.1, 0.16), VM.wood(), Vector3(0, -0.03, 0.16), Vector3(-12, 0, 0))
 	VM.box(s, Vector3(0.03, 0.02, 0.06), _tint_mats["shotgun"], Vector3(0, 0.065, 0.04))
 	_add_muzzle("shotgun", s, -0.42, 0.03)
-	# nailgun
-	var n := _new_weapon("nailgun")
-	VM.box(n, Vector3(0.09, 0.1, 0.22), gm, Vector3(0, 0.02, -0.02))
-	for i in 3:
-		var a := i * TAU / 3.0
-		VM.cylz(n, 0.014, 0.24, st, Vector3(cos(a) * 0.028, 0.03 + sin(a) * 0.028, -0.2))
-	VM.cyly(n, 0.04, 0.12, dk, Vector3(0, -0.08, 0.02))                  # drum
-	VM.box(n, Vector3(0.02, 0.06, 0.12), _tint_mats["nailgun"], Vector3(0.05, 0.03, -0.02))
-	_add_muzzle("nailgun", n, -0.33, 0.03, Color(0.6, 0.9, 1.0))
+	# minigun (0.8.0)
+	var n := _new_weapon("minigun")
+	VM.box(n, Vector3(0.1, 0.11, 0.24), gm, Vector3(0, 0.02, -0.02))
+	for i in 6:
+		var a := i * TAU / 6.0
+		VM.cylz(n, 0.011, 0.3, st, Vector3(cos(a) * 0.034, 0.025 + sin(a) * 0.034, -0.27))
+	VM.box(n, Vector3(0.08, 0.1, 0.12), dk, Vector3(-0.1, -0.04, 0.0))     # ammo box
+	VM.box(n, Vector3(0.02, 0.06, 0.12), _tint_mats["minigun"], Vector3(0.055, 0.03, -0.02))
+	_add_muzzle("minigun", n, -0.45, 0.025, Color(1.0, 0.8, 0.4))
 	# railcannon
 	var rc := _new_weapon("railcannon")
 	VM.box(rc, Vector3(0.08, 0.09, 0.5), gm, Vector3(0, 0.02, -0.15))
@@ -618,5 +618,5 @@ func _recoil_amount() -> float:
 		"shotgun": return 1.4
 		"railcannon": return 1.8
 		"rocket": return 1.3
-		"nailgun": return 0.35
+		"minigun": return 0.3
 	return 0.9

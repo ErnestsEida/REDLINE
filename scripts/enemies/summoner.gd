@@ -65,12 +65,14 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		"limb": 0.12, "head_r": 0.2, "body": bm, "head": bone, "accent": dark, "hunch": 22.0})
 	# robe skirt over the legs
 	var robe := Mk.cylinder(0.26, 0.95, bm, Vector3(0, -0.45, 0))
+	robe.mesh = robe.mesh.duplicate()   # shared primitive cache
 	(robe.mesh as CylinderMesh).bottom_radius = 0.5
 	rig.attach("pelvis", robe)
 	# hood + horns + glowing eyes
 	rig.attach("head", Mk.box(Vector3(0.4, 0.32, 0.42), bm, Vector3(0, 0.3, 0.05)))
 	for side in [-1, 1]:
 		var horn := Mk.cylinder(0.06, 0.45, bone, Vector3(side * 0.18, 0.5, 0.08))
+		horn.mesh = horn.mesh.duplicate()   # shared primitive cache
 		(horn.mesh as CylinderMesh).top_radius = 0.0
 		horn.rotation_degrees = Vector3(-20, 0, -side * 35)
 		rig.attach("head", horn)

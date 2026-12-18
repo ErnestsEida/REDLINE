@@ -71,6 +71,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.attach("shield", Mk.box(Vector3(0.36, 0.36, 0.06), hm, Vector3(0, 0.45, -0.08)))   # emblem (glows)
 	for i in 3:
 		var spike := Mk.cylinder(0.05, 0.3, dark, Vector3((i - 1) * 0.35, -0.1, -0.15))
+		spike.mesh = spike.mesh.duplicate()   # shared primitive cache
 		(spike.mesh as CylinderMesh).top_radius = 0.0
 		spike.rotation_degrees.x = -90.0
 		rig.attach("shield", spike)

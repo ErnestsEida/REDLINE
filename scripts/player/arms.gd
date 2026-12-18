@@ -1,7 +1,9 @@
 extends Node3D
 ## The player's arms. Child of the player camera, sibling of Weapons. Accessible as player.arms.
 ##   F  punch with the current arm
-##        FEEDBACKER (blue): fast punch, PARRIES projectiles + glowing melee wind-ups (heals), punches coins,
+##        FEEDBACKER (blue, 0.8.0 "combo + parry" arm): fast punch, every 3rd hit in a chain is a HAYMAKER
+##                           (x3, launches). PARRIES projectiles + glowing melee wind-ups (heals, and the next
+##                           shot within 3 s deals double = PARRY CHARGE), punches coins, hits heal 2 HP,
 ##                           PROJECTILE BOOST = punch right after a shotgun blast -> huge boosted blast
 ##        KNUCKLEBLASTER (red): slow heavy punch + short blast wave: big damage, launches enemies up,
 ##                           breaks Shieldbearer guards, deletes enemy projectiles in the blast (no parry/heal)
@@ -25,6 +27,11 @@ const KNUCKLE_WINDUP := 0.12
 const KNUCKLE_DAMAGE := 3.0
 const KNUCKLE_RADIUS := 3.6
 const KNUCKLE_REACH := 2.2
+const FB_DAMAGE := 1.0              # feedbacker punch (Tuning.punch_damage is the legacy 0.5)
+const FB_COOLDOWN := 0.3
+const FB_COMBO_WINDOW := 1.2
+const FB_HEAL := 2.0
+const PARRY_CHARGE_TIME := 3.0
 const GRAPPLE_RANGE := 40.0
 const GRAPPLE_SPEED := 140.0        # hook travel speed
 const GRAPPLE_COOLDOWN := 1.0
@@ -39,6 +46,9 @@ var grapple_cd := 0.0
 var _punch_cd := 0.0
 var _punch_active := 0.0
 var _knuckle_cd := 0.0
+var combo := 0                    # feedbacker chain (3rd = haymaker)
+var _combo_t := 0.0
+var parry_charge := 0.0           # seconds left of the parry buff (next shot x2)
 var _knuckle_pending := -1.0      # >= 0: time until the knuckle impact
 var _arm: Node3D                  # feedbacker
 var _knuckle: Node3D              # knuckleblaster
@@ -115,6 +125,13 @@ func _physics_process(delta: float) -> void:
 	_punch_cd -= delta
 	_knuckle_cd -= delta
 	grapple_cd -= delta
+	_combo_t -= delta
+	if _combo_t <= 0.0:
+		combo = 0
+	if parry_charge > 0.0:
+		parry_charge -= delta
+		if parry_charge <= 0.0:
+			Run.parry_damage_mult = 1.0
 	if player.dead or get_tree().paused:
 		if grapple_state != "idle":
 			_release_grapple()
@@ -141,7 +158,7 @@ func try_punch_now() -> void:
 	if current_arm == 0:
 		if _punch_cd > 0.0 or _switch_t < 0.5:
 			return
-		_punch_cd = Tuning.punch_cooldown
+		_punch_cd = FB_COOLDOWN
 		_arm_t = 0.0
 		Sfx.play("punch", -4.0)
 		if _recent_shotgun():
@@ -171,6 +188,10 @@ func _process(delta: float) -> void:
 	var motion := bob * 0.6 + Vector3(sway.x * 0.2, sway.y * 0.2, 0) + lower
 	var base := (_arm_rest if current_arm == 0 else _kb_rest) + motion
 	if current_arm == 0:
+		if parry_charge > 0.0:   # parry charge: the bracer glows gold
+			_knuckle_mat.emission = Color(1.0, 0.85, 0.3)
+		else:
+			_knuckle_mat.emission = Color(0.3, 0.7, 1.0)
 		_arm.position = base + Vector3(0.24, 0.16, -0.42) * punch_out
 		_arm.rotation_degrees = Vector3(8.0 * punch_out, -12.0 * punch_out, 0)
 		_knuckle_mat.emission_energy_multiplier = 0.8 + punch_out * 4.0
@@ -506,12 +527,30 @@ func _try_punch() -> bool:
 			best.parried(fwd)
 			_on_parry("melee")
 		else:
-			best.knockback(fwd * 10.0 + Vector3.UP * 3.0)
-			best.take_damage({"amount": Tuning.punch_damage, "point": best.global_position + Vector3.UP,
+			combo += 1
+			_combo_t = FB_COMBO_WINDOW
+			var hay := combo >= 3
+			if hay:
+				combo = 0
+			best.knockback(fwd * (18.0 if hay else 10.0) + Vector3.UP * (9.0 if hay else 3.0))
+			best.take_damage({"amount": FB_DAMAGE * (3.0 if hay else 1.0), "point": best.global_position + Vector3.UP,
 				"dir": fwd, "source": "punch", "stagger": true, "airborne": player.is_airborne()})
-			player.add_trauma(0.15)
-			Sfx.play("hit", 0.0)
+			player.heal(FB_HEAL * (2.0 if hay else 1.0))
+			player.add_trauma(0.35 if hay else 0.15)
+			Sfx.play("hit", 2.0 if hay else 0.0)
+			if hay:
+				Game.hitstop(0.05)
+				player.kick_camera(3.0)
+				WeaponNet.burst(best.global_position + Vector3.UP, Color(0.4, 0.8, 1.0), 18, 8.0, 0.07, 0.35, fwd, 60.0)
+				Events.style_event.emit("HAYMAKER", 60.0)
 		Events.player_punched.emit("feedbacker", true)
+		return true
+	# 4) props (crates / barrels)
+	var pr := _ray(eye, eye + fwd * (Tuning.punch_range + 0.6))
+	if not pr.is_empty() and pr["collider"] is WorldProp:
+		WorldProp.hit(pr["collider"], FB_DAMAGE)
+		player.add_trauma(0.15)
+		Sfx.play("hit", 0.0)
 		return true
 	return false
 
@@ -532,6 +571,8 @@ func _aim_point(eye: Vector3, fwd: Vector3) -> Vector3:
 
 func _on_parry(kind: String) -> void:
 	player.heal(Tuning.parry_heal)
+	parry_charge = PARRY_CHARGE_TIME          # next shot deals double (consumed by WeaponBase.fired)
+	Run.parry_damage_mult = 2.0
 	player.add_trauma(0.5)
 	player.kick_camera(4.0)
 	Game.hitstop(Tuning.hitstop_parry)
@@ -623,6 +664,7 @@ func _knuckle_impact() -> void:
 			if Net.is_puppet(p) and p.has_method("net_erase"):
 				Net.request_call(p, "net_erase")
 			p.queue_free()
+	WorldProp.hit_in_radius(center, KNUCKLE_RADIUS, KNUCKLE_DAMAGE)
 	_blast_fx(center)
 	player.add_impulse(-fwd * 6.0 + Vector3.UP * (2.0 if not player.is_on_floor() else 0.0))
 	player.add_trauma(0.5 if hit_any else 0.3)
@@ -632,7 +674,7 @@ func _knuckle_impact() -> void:
 	Sfx.play("knuckle_blast" if Sfx.has_sound("knuckle_blast") else "explosion", -2.0 if hit_any else -6.0, 0.05)
 	Events.player_punched.emit("knuckleblaster", hit_any)
 
-func _blast_fx(pos: Vector3) -> void:
+func _blast_fx(pos: Vector3, radius := KNUCKLE_RADIUS) -> void:
 	var scene := get_tree().current_scene
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -656,7 +698,7 @@ func _blast_fx(pos: Vector3) -> void:
 	ring.global_basis = Basis.looking_at(player.aim_forward(), Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5)
 	ring.scale = Vector3.ONE * 0.3
 	var tw := ring.create_tween()
-	tw.tween_property(ring, "scale", Vector3.ONE * KNUCKLE_RADIUS, 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "scale", Vector3.ONE * radius, 0.18).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.3)
 	tw.tween_callback(ring.queue_free)
 	WeaponNet.burst(pos, Color(1.0, 0.55, 0.2), 22, 9.0, 0.08, 0.4, player.aim_forward(), 70.0, -5.0)

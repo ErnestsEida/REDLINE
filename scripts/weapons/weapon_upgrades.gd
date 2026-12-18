@@ -8,7 +8,7 @@ const DEFS := {
 	# ---- variant unlocks
 	"var_revolver_2": {"name": "Sharpshooter", "desc": "New REVOLVER variant (press 1 to cycle): charged beam that bounces off walls up to 3 times and homes onto heads.", "rarity": "rare", "max": 1, "abbr": "SS", "requires_weapon": "revolver"},
 	"var_shotgun_1": {"name": "Sawblade Launcher", "desc": "New SHOTGUN variant (press 2 to cycle): RMB fires a ricocheting sawblade that grinds through enemies.", "rarity": "rare", "max": 1, "abbr": "SB", "requires_weapon": "shotgun"},
-	"var_nailgun_1": {"name": "Overheat Core", "desc": "New NAILGUN variant (press 3 to cycle): firing builds heat; RMB vents it as a blazing burst of burning nails.", "rarity": "rare", "max": 1, "abbr": "OH", "requires_weapon": "nailgun"},
+	"var_minigun_1": {"name": "Overheat Core", "desc": "New MINIGUN variant (press 3 to cycle): firing builds heat; RMB vents it as DRAGON'S BREATH, a burst of burning rounds.", "rarity": "rare", "max": 1, "abbr": "OH", "requires_weapon": "minigun"},
 	"var_railcannon_1": {"name": "Tesla Rail", "desc": "New RAILCANNON variant (press 4 to cycle): the beam arcs lightning to every enemy near the ones it hits.", "rarity": "rare", "max": 1, "abbr": "TR", "requires_weapon": "railcannon"},
 	"var_rocket_1": {"name": "Cannonball", "desc": "New ROCKET LAUNCHER variant (press 5 to cycle): hold RMB to charge a heavy cannonball. Punch it in flight for a devastating return.", "rarity": "rare", "max": 1, "abbr": "CB", "requires_weapon": "rocket"},
 	# ---- revolver
@@ -19,9 +19,9 @@ const DEFS := {
 	"sg_ricochet": {"name": "Ricochet Pellets", "desc": "Pellets that hit walls bounce once for half damage.", "rarity": "rare", "max": 1, "abbr": "RP", "requires_weapon": "shotgun"},
 	"sg_bigcore": {"name": "Overloaded Core", "desc": "Cores and sawblades +30% damage, cores +20% blast radius.", "rarity": "common", "max": 3, "abbr": "OC", "requires_weapon": "shotgun"},
 	"sg_choke": {"name": "Slug Choke", "desc": "Shotgun spread -35%, pellet damage +15%.", "rarity": "common", "max": 1, "abbr": "CH", "requires_weapon": "shotgun"},
-	# ---- nailgun
-	"ng_hollow": {"name": "Hollow Nails", "desc": "Nails deal +25% damage.", "rarity": "common", "max": 3, "abbr": "HN", "requires_weapon": "nailgun"},
-	"ng_magnets": {"name": "Extra Magnets", "desc": "+1 magnet charge and magnets last 50% longer.", "rarity": "rare", "max": 2, "abbr": "XM", "requires_weapon": "nailgun"},
+	# ---- minigun
+	"mg_rounds": {"name": "Armor-Piercing Rounds", "desc": "Minigun bullets deal +25% damage.", "rarity": "common", "max": 3, "abbr": "AP", "requires_weapon": "minigun"},
+	"mg_barrels": {"name": "Greased Barrels", "desc": "Minigun spins up 35% faster and fires 10% faster.", "rarity": "rare", "max": 2, "abbr": "GB", "requires_weapon": "minigun"},
 	# ---- railcannon
 	"rc_capacitor": {"name": "Capacitor Bank", "desc": "Railcannon recharges 25% faster.", "rarity": "rare", "max": 2, "abbr": "CP", "requires_weapon": "railcannon"},
 	"rc_shrapnel": {"name": "Rail Shrapnel", "desc": "Where the rail beam ends, it explodes.", "rarity": "epic", "max": 1, "abbr": "RS", "requires_weapon": "railcannon"},

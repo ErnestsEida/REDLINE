@@ -84,10 +84,13 @@ const GRAPPLE_ACCEL := 160.0
 const GRAPPLE_MAX_TIME := 1.4
 const GRAPPLE_ARRIVE := 2.4
 
+var ghost := false   # 0.9.0 dedicated server: the host's invisible stand-in (not a player)
+
 func _ready() -> void:
-	add_to_group("player")
-	Game.players.append(self)
-	tree_exiting.connect(func(): Game.players.erase(self))
+	if not ghost:
+		add_to_group("player")
+		Game.players.append(self)
+		tree_exiting.connect(func(): Game.players.erase(self))
 	if is_remote:
 		_ready_remote()
 		return
@@ -140,6 +143,13 @@ func _ready() -> void:
 
 	hp = Tuning.max_hp
 	stamina = Tuning.stamina_max
+	if ghost:   # 0.9.0 dedicated server stand-in: fully built (systems can query it), but inert
+		visible = false
+		collision_layer = 0
+		collision_mask = 0
+		position = Vector3(0, -2000, 0)
+		camera.current = false
+		process_mode = Node.PROCESS_MODE_DISABLED
 
 # ------------------------------------------------------------------ input
 func _unhandled_input(event: InputEvent) -> void:
@@ -560,6 +570,9 @@ func take_damage(amount: float, from_pos := Vector3.ZERO, source := "") -> void:
 	if source != "void":
 		if _invuln > 0.0 or Game.god_mode:
 			return
+		var sc := get_tree().current_scene
+		if sc != null and "buffs" in sc and sc.buffs != null and sc.buffs.absorb_hit():
+			return   # 0.8.0 AEGIS power-up
 		amount *= Tuning.enemy_damage_mult
 	hp -= amount
 	hard_damage = minf(hard_damage + amount * Tuning.hard_ratio, Tuning.max_hp - 1.0)

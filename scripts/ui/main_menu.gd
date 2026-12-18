@@ -51,6 +51,8 @@ var _lobby: LobbyPanel
 var lobby_net: Node = null
 
 func _ready() -> void:
+	if Net.dedicated:
+		return   # 0.9.0 dedicated server: going straight to the server scene
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	Engine.time_scale = 1.0

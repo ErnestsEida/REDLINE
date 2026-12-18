@@ -144,7 +144,7 @@ func _phase_rounds() -> int:
 	Upgrades.apply("stamina", main.player)
 	_check("Extra Gear adds a stamina pip", Tuning.stamina_max == st0 + 1.0 and main.player.stamina == Tuning.stamina_max)
 	_check("weapon unlock offered only if weapon exists",
-		Upgrades.is_eligible("unlock_nailgun", main.player) == ("nailgun" in main.player.weapons.WEAPON_IDS and not main.player.weapons.is_unlocked("nailgun")))
+		Upgrades.is_eligible("unlock_minigun", main.player) == ("minigun" in main.player.weapons.WEAPON_IDS and not main.player.weapons.is_unlocked("minigun")))
 	Upgrades.apply("pockets", main.player)
 	Upgrades.apply("pockets", main.player)
 	_check("max stacks respected", not Upgrades.is_eligible("pockets", main.player))

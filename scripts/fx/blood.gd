@@ -1,6 +1,7 @@
 extends Node3D
 ## Blood spray. Heals the player if they are close while it is fresh.
 
+static var _script: Script = null
 var heal_amount := 0.0
 var life := 0.45
 var amount := 18
@@ -30,7 +31,9 @@ func _physics_process(delta: float) -> void:
 		heal_amount = 0.0
 
 static func spawn(parent: Node, pos: Vector3, dir: Vector3, heal: float, count := 18) -> void:
-	var b: Node3D = load("res://scripts/fx/blood.gd").new()
+	if _script == null:
+		_script = load("res://scripts/fx/blood.gd")
+	var b: Node3D = _script.new()
 	b.heal_amount = heal
 	b.amount = count
 	b.spray_dir = dir

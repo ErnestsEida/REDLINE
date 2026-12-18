@@ -28,9 +28,9 @@ const FRESH_IDLE_DELAY := 1.0    # seconds since last use before a weapon starts
 const SOURCE_WEAPON := {
 	"revolver": "revolver", "piercer": "revolver", "coin": "revolver", "sharpshooter": "revolver",
 	"shotgun": "shotgun", "core_shot": "shotgun", "sawblade": "shotgun", "boost": "shotgun",
-	"nail": "nailgun", "nailgun": "nailgun", "magnet": "nailgun",
+	"minigun": "minigun", "minigun_burn": "minigun",
 	"rail": "railcannon", "railcannon": "railcannon", "drill": "railcannon", "electric": "railcannon", "tesla": "railcannon",
-	"nail_burn": "nailgun", "ignition": "nailgun",
+	"ignition": "minigun",
 	"rocket": "rocket", "rocket_blast": "rocket", "cannonball": "rocket", "napalm": "rocket",
 	"punch": "arm", "knuckle": "arm", "knuckleblaster": "arm",
 }
@@ -217,8 +217,8 @@ func _on_kill(_e: Node, info: Dictionary) -> void:
 		add("CHAIN REACTION", 160.0)
 	elif src in ["shotgun", "boost"]:
 		add("SHREDDED", 100.0, m)
-	elif src in ["nailgun", "nail", "magnet", "nail_burn", "ignition"]:
-		add("NAILED", 90.0, m)
+	elif src in ["minigun", "minigun_burn", "ignition"]:
+		add("PERFORATED", 90.0, m)
 	elif src in ["railcannon", "rail", "drill", "electric", "tesla"]:
 		add("RAILED", 140.0, m)
 	elif src in ["rocket", "rocket_blast", "cannonball", "napalm"]:

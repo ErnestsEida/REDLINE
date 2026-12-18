@@ -57,6 +57,15 @@ const DEFS := {
 	"arc": {"name": "Arc Coil", "desc": "Hits have a 15% chance to chain lightning to 2 (+1 per stack) nearby enemies for 60% damage.", "rarity": "rare", "max": 5, "abbr": "AC"},
 	"gasoline": {"name": "Gasoline", "desc": "Kills explode for 20 damage (+20 per stack) around the corpse.", "rarity": "rare", "max": 5, "abbr": "GS"},
 	"echo": {"name": "Echo Strike", "desc": "Hits have a 12% chance (per stack) to strike again a moment later.", "rarity": "rare", "max": 5, "abbr": "EC"},
+	# ---- 0.9.0 arsenal cards (visual: extra projectiles / bullet types), handled by scripts/run/arsenal.gd
+	"daggers": {"name": "Spectral Daggers", "desc": "Every 3rd shot (minigun: 8th) also throws a piercing ghost dagger. +1 dagger per stack.", "rarity": "rare", "max": 3, "abbr": "SD"},
+	"frost": {"name": "Frost Rounds", "desc": "Your hits chill enemies: 45% slower for a moment, with an icy burst.", "rarity": "rare", "max": 3, "abbr": "IC"},
+	"fireworks": {"name": "Fireworks", "desc": "Kills launch firework sparks that dive into nearby enemies.", "rarity": "rare", "max": 3, "abbr": "FW"},
+	"missiles": {"name": "Micro-Missiles", "desc": "Every 4th shot (minigun: 12th) launches a homing missile from your shoulder. +1 missile per stack.", "rarity": "epic", "max": 3, "abbr": "MM"},
+	"drones": {"name": "Seeker Drones", "desc": "A drone hovers over your shoulder and lasers nearby enemies. +1 drone per stack.", "rarity": "epic", "max": 3, "abbr": "DR"},
+	"cluster": {"name": "Cluster Bombs", "desc": "Your explosions scatter 3 bouncing bomblets (+3 per stack).", "rarity": "epic", "max": 2, "abbr": "CL"},
+	"prism": {"name": "Prism Beam", "desc": "Every 3rd shot (minigun: 10th) also fires a piercing rainbow beam.", "rarity": "legendary", "max": 2, "abbr": "PB"},
+	"singularity": {"name": "Singularity", "desc": "Kills can tear open a black hole that drags enemies in and grinds them.", "rarity": "legendary", "max": 2, "abbr": "SG"},
 	# ---- epic (fixed)
 	"frenzy": {"name": "Blood Frenzy", "desc": "+8% damage per style rank (D=0 ... S=4).", "rarity": "epic", "max": 3, "abbr": "BF"},
 	"secondwind": {"name": "Second Wind", "desc": "Once per stack: survive death with 50% health.", "rarity": "epic", "max": 3, "abbr": "2W"},
@@ -73,7 +82,7 @@ const DEFS := {
 	"overdrive": {"name": "Overdrive", "desc": "+25% damage, +20% fire rate, +10% speed.", "rarity": "legendary", "max": 3, "abbr": "OD"},
 	"undying": {"name": "Undying", "desc": "+1 Second Wind, +40 max health, regenerate 1.5 HP/s.", "rarity": "legendary", "max": 2, "abbr": "UD"},
 	# ---- weapon unlocks (only offered when the weapon exists and is locked)
-	"unlock_nailgun": {"name": "Nailgun", "desc": "Unlock the NAILGUN (slot 3). Shreds at full auto.", "rarity": "weapon", "max": 1, "abbr": "NG", "weapon": "nailgun"},
+	"unlock_minigun": {"name": "Minigun", "desc": "Unlock the MINIGUN (slot 3). Spin it up and hose them down.", "rarity": "weapon", "max": 1, "abbr": "MG", "weapon": "minigun"},
 	"unlock_railcannon": {"name": "Railcannon", "desc": "Unlock the RAILCANNON (slot 4). One shot, one hole.", "rarity": "weapon", "max": 1, "abbr": "RC", "weapon": "railcannon"},
 	"unlock_rocket": {"name": "Rocket Launcher", "desc": "Unlock the ROCKET LAUNCHER (slot 5). Ride the blast.", "rarity": "weapon", "max": 1, "abbr": "RL", "weapon": "rocket"},
 }
@@ -220,6 +229,8 @@ static func apply(id: String, player: Node) -> void:
 	var d: Dictionary = all_defs().get(b, {})
 	var m: float = TIER_MULT[tier_of(id)] if d.get("tiered", false) and id.contains("#") else 1.0
 	Run.add_upgrade(b, m)
+	Run.offer_log.append(id)
+	Run.save_rejoin()
 	for path in EXTRA_SOURCES:
 		if ResourceLoader.exists(path) and load(path).DEFS.has(b):
 			load(path).apply(b, player)

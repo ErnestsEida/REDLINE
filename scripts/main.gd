@@ -24,7 +24,9 @@ var director: Node
 var practice_panel: Node = null
 var net_session: Node = null
 var map_events: MapEvents = null
-var procs: Procs = null   # LAN co-op only
+var procs: Procs = null
+var buffs: Buffs = null
+var arsenal: Arsenal = null   # LAN co-op only
 
 func _ready() -> void:
 	# Launched directly (F5 in the editor, autotest, --shots): start a run in place.
@@ -43,6 +45,7 @@ func _ready() -> void:
 
 	player = PLAYER.new()
 	player.name = "Player"
+	player.ghost = Net.dedicated   # 0.9.0: a dedicated server has no player of its own
 	var spawn: Transform3D = map.get_player_spawn()
 	player.position = spawn.origin
 	if Net.in_game:
@@ -52,6 +55,9 @@ func _ready() -> void:
 	add_child(player)
 	player.set_view_yaw(spawn.basis.get_euler().y)
 	Run.apply_to_player(player)
+	if Run.rejoining:   # 0.9.0: came back into a running co-op game -> restore our upgrades
+		var n := Run.restore_rejoin(player)
+		Events.hud_message.emit("REJOINED  -  %d UPGRADES RESTORED" % n, 3.0)
 
 	style = STYLE.new()
 	style.name = "Style"
@@ -72,6 +78,14 @@ func _ready() -> void:
 	procs = Procs.new()            # 0.6.0: on-hit / on-kill procs + passive upgrade weapons
 	procs.name = "Procs"
 	add_child(procs)
+
+	buffs = Buffs.new()            # 0.8.0: power-up buffs + host drops / crates / barrels
+	buffs.name = "Buffs"
+	add_child(buffs)
+
+	arsenal = Arsenal.new()        # 0.9.0: visual arsenal upgrade cards (daggers, missiles, drones...)
+	arsenal.name = "Arsenal"
+	add_child(arsenal)
 
 	hud = HUD.new()
 	hud.player = player

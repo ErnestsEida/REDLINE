@@ -13,6 +13,11 @@ var _reroll_btn: Button
 var _rerolls_left := 0
 var _done := false
 var _prev_music := ""
+## 0.9.0: cards can't be picked for a moment (no misclicks from your last shots). Longer in co-op.
+var lock_t := 0.0
+var _lock_total := 0.0
+var _lock_bar: ProgressBar
+var _hint: Label
 
 func _ready() -> void:
 	layer = 20
@@ -25,6 +30,9 @@ func _ready() -> void:
 	Sfx.play("upgrade_appear", 0.0, 0.0)
 	Events.upgrade_offered.emit(offers)
 	_rerolls_left = Tuning.rerolls
+	if not Game.autotest:
+		lock_t = 1.2 if Net.is_online() else 0.6
+	_lock_total = lock_t
 	_build()
 
 func _build() -> void:
@@ -65,7 +73,15 @@ func _build() -> void:
 	v.add_child(_reroll_btn)
 	_update_reroll()
 
+	_lock_bar = ProgressBar.new()
+	_lock_bar.show_percentage = false
+	_lock_bar.custom_minimum_size = Vector2(420, 8)
+	_lock_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_lock_bar.max_value = 1.0
+	_lock_bar.visible = lock_t > 0.0
+	v.add_child(_lock_bar)
 	var hint := Label.new()
+	_hint = hint
 	hint.text = "CLICK A CARD OR PRESS 1 / 2 / 3   -   R: REROLL"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.6)
@@ -93,7 +109,7 @@ func _update_reroll() -> void:
 	_reroll_btn.disabled = _rerolls_left <= 0
 
 func reroll() -> void:
-	if _done or _rerolls_left <= 0:
+	if _done or lock_t > 0.0 or _rerolls_left <= 0:
 		return
 	_rerolls_left -= 1
 	Upgrades.reroll_count += 1
@@ -192,8 +208,22 @@ func _hover(panel: Control, sb: StyleBoxFlat, on: bool) -> void:
 	if on:
 		Sfx.play("ui_hover", -8.0, 0.05)
 
+func _process(delta: float) -> void:
+	if lock_t <= 0.0:
+		return
+	lock_t -= delta
+	var k := clampf(1.0 - lock_t / maxf(_lock_total, 0.01), 0.0, 1.0)
+	if _lock_bar:
+		_lock_bar.value = k
+	for c in _cards:
+		c.modulate = Color(1, 1, 1, 0.45 + 0.55 * k) if lock_t > 0.0 else Color.WHITE
+	if lock_t <= 0.0:
+		if _lock_bar:
+			_lock_bar.visible = false
+		Sfx.play("ui_hover", -4.0)
+
 func pick(index: int) -> void:
-	if _done or index < 0 or index >= offers.size():
+	if _done or lock_t > 0.0 or index < 0 or index >= offers.size():
 		return
 	_done = true
 	var id: String = offers[index]

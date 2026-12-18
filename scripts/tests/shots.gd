@@ -20,6 +20,26 @@ func _run() -> void:
 	Game.god_mode = true
 	main.director.paused_by_test = true
 	await _wait(10)
+	if "--propshots" in OS.get_cmdline_user_args():
+		var fwd: Vector3 = -p.yaw_pivot.global_basis.z
+		var right: Vector3 = p.yaw_pivot.global_basis.x
+		var base: Vector3 = p.global_position + fwd * 7.0
+		var i := 0
+		for k in PowerUp.KINDS:
+			PowerUp.drop(base + right * (i - 3) * 1.6, k)
+			i += 1
+		WorldProp.spawn_prop("crate", base + fwd * 3.0 - right * 2.0)
+		WorldProp.spawn_prop("barrel", base + fwd * 3.0 + right * 1.5)
+		WorldProp.spawn_prop("barrel", base + fwd * 3.0 + right * 2.6)
+		p.weapons.unlock("minigun")
+		p.weapons._switch_to(2)
+		p.look_at_point(base + Vector3.UP * 0.8 + fwd * 1.0)
+		await _wait(40)
+		p.look_at_point(base + Vector3.UP * 0.8 + fwd * 1.0)
+		await _wait(4)
+		await _shot("powerups")
+		get_tree().quit()
+		return
 	if "--bossshots" in OS.get_cmdline_user_args():
 		for b in ["broodmother", "archon"]:
 			var e: Node = main.spawn_enemy(load(EnemyRegistry.boss_by_id(b)["path"]), p.global_position - p.yaw_pivot.global_basis.z * 11.0, [])
@@ -54,7 +74,7 @@ func _run() -> void:
 	await _shot("game")
 	# weapon wheel (0.4.1)
 	p.weapons.unlock("shotgun")
-	p.weapons.unlock("nailgun")
+	p.weapons.unlock("minigun")
 	var sel: WeaponSelector = main.hud.find_child("WeaponSelector", true, false)
 	sel._open_wheel()
 	sel._pick = Vector2(160, -120)

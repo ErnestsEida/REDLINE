@@ -47,7 +47,9 @@ var best_rank := 0
 var upgrades_taken: Array[String] = []     # ids in pick order (duplicates = stacks)
 var upgrade_stacks := {}                   # id -> count
 var upgrade_power := {}                    # id -> summed tier multipliers (0.6.0 tiered cards)
-var proc_damage_mult := 1.0                # 0.6.0 Warcry buff (Procs) - folded into Tuning.player_damage_mult
+var proc_damage_mult := 1.0
+var parry_damage_mult := 1.0               # 0.8.0 Feedbacker parry charge (next shot x2)
+var pickup_damage_mult := 1.0              # 0.8.0 QUAD power-up                # 0.6.0 Warcry buff (Procs) - folded into Tuning.player_damage_mult
 var unlocked_weapons: Array[String] = []   # extra unlocks on top of the defaults
 var damage_base := 1.0                     # stat upgrades write here; frenzy multiplies on top
 var second_winds := 0
@@ -149,7 +151,10 @@ func reset_state() -> void:
 	upgrades_taken.clear()
 	upgrade_stacks.clear()
 	upgrade_power.clear()
+	offer_log.clear()
 	proc_damage_mult = 1.0
+	parry_damage_mult = 1.0
+	pickup_damage_mult = 1.0
 	unlocked_weapons.clear()
 	damage_base = 1.0
 	second_winds = 0
@@ -171,6 +176,54 @@ func start_coop_run(opts: Dictionary) -> void:
 	_forced_seed = int(opts.get("seed", randi())) & 0x7fffffff
 	reset_state()
 	_change_scene(MAIN_SCENE)
+
+## 0.9.0 rejoin a co-op run in progress (after a crash): same seed, jump to the host's map / round.
+## main.gd re-applies our saved upgrades (user://rejoin.cfg) once the player exists.
+var rejoining := false
+var offer_log: Array = []      # every upgrade offer id applied this run (tiers included), for rejoin
+const REJOIN_FILE := "user://rejoin.cfg"
+
+func start_coop_rejoin(opts: Dictionary) -> void:
+	difficulty = clampi(int(opts.get("difficulty", difficulty)), 0, DIFFICULTIES.size() - 1)
+	daily = false
+	practice = false
+	_forced_seed = int(opts.get("seed", randi())) & 0x7fffffff
+	reset_state()
+	map_index = int(opts.get("map_index", 0))
+	loop = int(opts.get("loop", 0))
+	round = int(opts.get("round", 0))
+	rejoining = true
+	_change_scene(MAIN_SCENE)
+
+## Client: remember what we picked so a rejoin can restore it.
+func save_rejoin() -> void:
+	if not Net.in_game or Net.is_host():
+		return
+	var c := ConfigFile.new()
+	c.set_value("rejoin", "seed", seed_value)
+	c.set_value("rejoin", "host", Net.last_host_ip)
+	c.set_value("rejoin", "offers", offer_log)
+	c.set_value("rejoin", "time", Time.get_unix_time_from_system())
+	c.save(REJOIN_FILE)
+
+## main.gd: re-apply saved upgrades after a rejoin (same run seed only).
+func restore_rejoin(player: Node) -> int:
+	rejoining = false
+	var c := ConfigFile.new()
+	if c.load(REJOIN_FILE) != OK or int(c.get_value("rejoin", "seed", -1)) != seed_value:
+		return 0
+	var offers: Array = c.get_value("rejoin", "offers", [])
+	for id in offers:
+		Upgrades.apply(str(id), player)
+	return offers.size()
+
+static func last_rejoin_host() -> String:
+	var c := ConfigFile.new()
+	if c.load(REJOIN_FILE) != OK:
+		return ""
+	if Time.get_unix_time_from_system() - float(c.get_value("rejoin", "time", 0.0)) > 6 * 3600:
+		return ""
+	return str(c.get_value("rejoin", "host", ""))
 
 func start_daily(diff_level := 2) -> void:
 	start_new_run({"difficulty": diff_level, "daily": true})
@@ -277,6 +330,9 @@ func _next_map_local() -> void:
 
 func quit_to_menu() -> void:
 	active = false
+	if Net.dedicated:
+		Net.back_to_lobby()
+		return
 	if Net.is_online():
 		Net.leave()
 	if ResourceLoader.exists(MENU_SCENE):
@@ -331,7 +387,7 @@ func _process(delta: float) -> void:
 			style_earned += t - _style_last_total
 		_style_last_total = t
 	# Blood Frenzy: +8% damage per style rank per stack
-	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy")) * event_damage_mult * proc_damage_mult
+	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy")) * event_damage_mult * proc_damage_mult * parry_damage_mult * pickup_damage_mult
 
 func _on_enemy_killed(_e: Node, info: Dictionary) -> void:
 	if not active:

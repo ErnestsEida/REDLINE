@@ -46,7 +46,7 @@ func _enemies_near(pos: Vector3, radius: float, exclude: Node = null, by_center 
 static func center_of(e: Node) -> Vector3:
 	return e.global_position + Vector3.UP * float(e.body_height) * 0.5
 
-func _hit(e: Node, amount: float, premultiplied := true, color := Color(0.75, 0.6, 1.0)) -> void:
+func _hit(e, amount: float, premultiplied := true, color := Color(0.75, 0.6, 1.0)) -> void:
 	if not is_instance_valid(e) or e.dead or amount <= 0.0:
 		return
 	var c := center_of(e)
