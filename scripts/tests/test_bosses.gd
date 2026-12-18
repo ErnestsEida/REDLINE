@@ -195,7 +195,7 @@ func _test_director() -> void:
 	for i in 40:
 		seen += d.rotation_bosses(40).size()
 	_check("a beaten boss keeps showing up in later rounds", seen >= 12 and seen <= 40, "%d / 40" % seen)
-	var rb: Dictionary = d.rotation_bosses(60)[0] if not d.rotation_bosses(60).is_empty() else d.rotation_bosses(60)[0] if false else {}
+	var rb: Dictionary = {}   # (rotation_bosses is random per call: never index a second call)
 	for i in 20:
 		var l: Array = d.rotation_bosses(60)
 		if not l.is_empty():

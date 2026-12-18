@@ -299,7 +299,11 @@ func platform(top: Vector3, size_xz: Vector2, thickness := 1.0, material: Materi
 ## Collision-only box (invisible walls / lids). Not part of the navmesh.
 func invisible_box(pos: Vector3, size: Vector3, parent: Node = null) -> StaticBody3D:
 	var sb := box(pos, size, null, parent if parent else self)
-	sb.get_child(1).queue_free()
+	# free the mesh NOW (queue_free let _merge_static_meshes bake it into a visible merged mesh)
+	for c in sb.get_children():
+		if c is MeshInstance3D:
+			sb.remove_child(c)
+			c.free()
 	return sb
 
 ## Ramp rising along `dir` from `low_end` (bottom-center of the low edge).
@@ -537,6 +541,7 @@ func hazard(top: Vector3, size_xz: Vector2, damage := 30.0, launch := 26.0, colo
 	var tw := plane.create_tween().set_loops()
 	tw.tween_property(m, "uv1_offset", Vector3(1.0, 0.0, 0.5), 30.0).from(Vector3.ZERO)
 	var a := Area3D.new()
+	a.set_meta("hazard", true)
 	a.collision_layer = 0
 	a.collision_mask = Mk.LAYER_PLAYER | Mk.LAYER_ENEMY
 	var cs := CollisionShape3D.new()

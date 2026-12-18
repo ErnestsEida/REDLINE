@@ -98,6 +98,7 @@ func _setup_inputs() -> void:
 	_key("punch", [KEY_F])
 	_key("grapple", [KEY_E])
 	_key("switch_arm", [KEY_G])
+	_key("power", [KEY_V])
 	_key("weapon_wheel", [KEY_Q])
 	_key("restart", [KEY_R])
 	_key("pause", [KEY_ESCAPE])

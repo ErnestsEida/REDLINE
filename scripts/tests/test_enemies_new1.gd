@@ -223,17 +223,30 @@ func _test_sentry() -> void:
 	_check("sentry deploys", is_instance_valid(s) and s.state == "deploy")
 	var fired := false
 	var hurt := false
+	var walked := false
+	var still_fire := true
+	var fire_pos := Vector3.INF
 	var hp0 := p.hp
-	for i in 7 * 120:
+	for i in 9 * 120:
 		await get_tree().physics_frame
-		if is_instance_valid(s) and s.state == "fire":
+		if not is_instance_valid(s):
+			break
+		if s.state == "walk" and Vector2(s.global_position.x + 20, s.global_position.z - 12).length() > 0.5:
+			walked = true
+		if s.state == "fire":
 			fired = true
+			if fire_pos == Vector3.INF:
+				fire_pos = s.global_position
+			elif s.global_position.distance_to(fire_pos) > 0.3:
+				still_fire = false
 		if p.hp < hp0:
 			hurt = true
+		if hurt and walked and s.state == "pack":
 			break
-	_check("sentry charges and fires laser", fired)
-	_check("sentry laser hits a grounded, standing player", hurt, "hp %.0f" % p.hp)
-	_check("sentry does not move", is_instance_valid(s) and Vector2(s.global_position.x + 20, s.global_position.z - 12).length() < 0.3)
+	_check("sentry walks around (1.0)", walked)
+	_check("sentry plants and fires a burst", fired)
+	_check("sentry bolts hit a grounded, standing player", hurt, "hp %.0f" % p.hp)
+	_check("sentry stays planted while firing", still_fire)
 	# armor: body shots weak, core full damage
 	var hp_before: float = s.hp
 	s.take_damage({"amount": 1.0, "point": s.global_position + Vector3.UP, "dir": Vector3.FORWARD, "source": "revolver", "head": false})

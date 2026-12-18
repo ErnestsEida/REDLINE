@@ -16,8 +16,8 @@ extends Node
 ##   round, map_index, loop, active, kills, time, best_rank, upgrades_taken, upgrade_stacks, unlocked_weapons
 ##   MAPS: map script paths, in order (only existing ones are used - see map_paths())
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
-	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/citadel.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd"]
 const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const PRACTICE_MAP := "res://scripts/run/practice_map.gd"
@@ -158,6 +158,10 @@ func reset_state() -> void:
 	unlocked_weapons.clear()
 	damage_base = 1.0
 	second_winds = 0
+	power = ""
+	power_damage_mult = 1.0
+	power_incoming = 1.0
+	power_melee = 1.0
 	active = true
 	Game.god_mode = false
 
@@ -203,6 +207,7 @@ func save_rejoin() -> void:
 	c.set_value("rejoin", "seed", seed_value)
 	c.set_value("rejoin", "host", Net.last_host_ip)
 	c.set_value("rejoin", "offers", offer_log)
+	c.set_value("rejoin", "power", power)
 	c.set_value("rejoin", "time", Time.get_unix_time_from_system())
 	c.save(REJOIN_FILE)
 
@@ -212,6 +217,7 @@ func restore_rejoin(player: Node) -> int:
 	var c := ConfigFile.new()
 	if c.load(REJOIN_FILE) != OK or int(c.get_value("rejoin", "seed", -1)) != seed_value:
 		return 0
+	power = str(c.get_value("rejoin", "power", power))
 	var offers: Array = c.get_value("rejoin", "offers", [])
 	for id in offers:
 		Upgrades.apply(str(id), player)
@@ -387,7 +393,16 @@ func _process(delta: float) -> void:
 			style_earned += t - _style_last_total
 		_style_last_total = t
 	# Blood Frenzy: +8% damage per style rank per stack
-	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy")) * event_damage_mult * proc_damage_mult * parry_damage_mult * pickup_damage_mult
+	Tuning.player_damage_mult = damage_base * (1.0 + 0.08 * rank * stacks("frenzy")) * event_damage_mult * proc_damage_mult * parry_damage_mult * pickup_damage_mult * power_damage_mult
+
+# ------------------------------------------------------------------ 1.0 character powers
+var power := ""                 # character power chosen before round 1 (scripts/run/powers.gd)
+var power_damage_mult := 1.0    # set while a power is active
+var power_incoming := 1.0       # incoming damage multiplier while a power is active
+var power_melee := 1.0          # melee damage multiplier (Berserker)
+## Incoming damage multiplier for the local player (active power).
+func incoming_mult() -> float:
+	return power_incoming
 
 func _on_enemy_killed(_e: Node, info: Dictionary) -> void:
 	if not active:

@@ -24,7 +24,7 @@ Download **REDLINE_Server_Windows.zip** or **REDLINE_Server_Linux.zip** (same ve
 
 ## How a run works
 Main menu → **Play** (pick a difficulty), **Daily Run** (same seed for everyone today) or **Practice** (Tab = spawn panel). You fight endless **rounds** of enemies on a map that reshapes between rounds.
-- After **every round**: pick **1 of 3 upgrades** (1 free reroll, R). Stat cards roll a rarity, **Common / Rare / Epic / Legendary** (x1 / x1.6 / x2.5 / x4 effect), and the odds of rare ones climb every round (and with Luck). Plus proc items (burn, chain lightning, corpse explosions, echo hits, orbiting blades, sky lightning, executions...). Weapon unlocks (Minigun, Railcannon, Rocket Launcher) show up often until you have them all. A **boss** shows up every 5th round. Then a **portal** opens (with the **Blood Market** shop next to it, paid in style points) to the next map. **5 maps** (Foundry, Cathedral, Hell Pit, Drowned City, Sky Temple) come in a **random order every run**; each map shows up once per rotation, then the rotation reshuffles and loops harder.
+- After **every round**: pick **1 of 3 upgrades** (1 free reroll, R). Stat cards roll a rarity, **Common / Rare / Epic / Legendary** (x1 / x1.6 / x2.5 / x4 effect), and the odds of rare ones climb every round (and with Luck). Plus proc items (burn, chain lightning, corpse explosions, echo hits, orbiting blades, sky lightning, executions...). Weapon unlocks (Minigun, Railcannon, Rocket Launcher) show up often until you have them all. A **boss** shows up every 5th round. Then a **portal** opens (with the **Blood Market** shop next to it, paid in style points) to the next map. **5 big maps, all solid ground** (Foundry, Cathedral, Sand Citadel, Drowned City, Frostbite Station) come in a **random order every run**; each map shows up once per rotation, then the rotation reshuffles and loops harder.
 - **Power-ups** float where enemies drop them (and in supply crates you break open): Health, Quad Damage, Haste, Aegis, Ricochet Rounds, Explosive Rounds, Bloodlust. **Explosive barrels** blow up when shot and chain into each other. In co-op the first player to touch a power-up gets it.
 - From **round 16**, every round rolls a **map event** (two from round 26): Rockfall, Enchanting Rays (stand in the light: 1.5x damage + regen), Hellfire Beams, Blood Moon, Low Gravity.
 - **26 enemy types** join over the first 18 rounds (packs of ghouls, hornet swarms, cloaked stalkers, snipers, healing wardens, juggernauts...). **5 bosses** cycle every 5th round, and once beaten a boss **joins the regular spawns** (60% health, more often as the run goes on). **Elites** with random modifiers (Giant, Swift, Armored, Volatile, Splitting, ...) become more common every round; health and damage scale forever.
@@ -46,7 +46,7 @@ Main menu → **Play** (pick a difficulty), **Daily Run** (same seed for everyon
 ## Mechanics
 - **Hard damage** (grey bar) can't be healed for a while. **Blood heals**: stay close to what you hit.
 - **Style** D → S: varied kills, ricochets, parries, airborne kills, speed. **Weapon freshness**: a weapon you keep using pays less (FRESH → DULL); switch it up. Getting hit drains it.
-- **Explosions** hurt you too: rocket/core at your feet = rocket jump. **Brute shockwaves**: jump them. **Lava** (Hell Pit) burns and bounces you.
+- **Explosions** hurt you too: rocket/core at your feet = rocket jump. **Brute shockwaves**: jump them. Foundry's molten floor vents (FORGE layout) burn and bounce you.
 
 ## Project layout
 ```

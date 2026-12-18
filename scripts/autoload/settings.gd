@@ -62,6 +62,7 @@ const REBINDABLE := [
 	["punch", "PUNCH / PARRY", "COMBAT"],
 	["grapple", "GRAPPLE", "COMBAT"],
 	["switch_arm", "SWITCH ARM", "COMBAT"],
+	["power", "CHARACTER POWER", "COMBAT"],
 	["weapon_1", "REVOLVER", "WEAPONS"],
 	["weapon_2", "SHOTGUN", "WEAPONS"],
 	["weapon_3", "NAILGUN", "WEAPONS"],

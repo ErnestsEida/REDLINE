@@ -1,8 +1,10 @@
 extends MapBase
-## Map 2 "CATHEDRAL" - gothic nave (92 x 112 m). Pillar rows split the nave from the side aisles,
+## Map 2 "CATHEDRAL" - gothic nave (92 x 112 m) inside a walled cloister (1.0: 144 x 160 m in total:
+## graveyard yards, mausoleums with roofs to climb, a covered arcade walk along the outer wall, doors
+## out of both aisles and the main west front). Pillar rows split the nave from the side aisles,
 ## balconies (triforium) run above the aisles, a crypt pit sinks into the middle of the nave,
 ## side chapels open off the aisles and a raised altar apse with a rose window closes the north end.
-## 0.3.0 layouts: NAVE (default), FLOODED CRYPT (acid fills the pit), SEALED CRYPT (the crypt floor
+## 0.3.0 layouts: NAVE (default), AISLE TOMBS (tombs rise in the aisles; 1.0: no more acid), SEALED CRYPT (the crypt floor
 ## rises flush with the nave, ramps sink), RELIQUARY (tomb blocks rise in the aisles and nave).
 
 const HX := 31.0        # outer aisle wall x
@@ -61,6 +63,7 @@ func build() -> void:
 	_build_pit()
 	_build_apse()
 	_build_chapels()
+	_build_cloister()
 	_build_lights()
 	_build_movers()
 
@@ -73,10 +76,11 @@ func _build_shell() -> void:
 	platform(Vector3(-(HX + 1 + hole) * 0.5, 0, 0), Vector2(HX + 1 - hole, hole * 2), 1.0, mat_floor)
 	platform(Vector3((HX + 1 + hole) * 0.5, 0, 0), Vector2(HX + 1 - hole, hole * 2), 1.0, mat_floor)
 	# outer walls (aisle walls have chapel doorways at z = -18)
-	wall_z(-HX - 0.75, -HZ, HZ, ROOF, 1.5, [[-18, 8, 7]], m_stone)
-	wall_z(HX + 0.75, -HZ, HZ, ROOF, 1.5, [[-18, 8, 7]], m_stone)
+	# 1.0: extra doors out to the cloister (aisles at z = 18 / 40, main doors in the south front)
+	wall_z(-HX - 0.75, -HZ, HZ, ROOF, 1.5, [[-18, 8, 7], [18, 7, 7], [40, 7, 7]], m_stone)
+	wall_z(HX + 0.75, -HZ, HZ, ROOF, 1.5, [[-18, 8, 7], [18, 7, 7], [40, 7, 7]], m_stone)
 	wall_x(-HZ - 0.75, -HX - 1.5, HX + 1.5, ROOF, 1.5, [], m_stone)
-	wall_x(HZ + 0.75, -HX - 1.5, HX + 1.5, ROOF, 1.5, [], m_stone)
+	wall_x(HZ + 0.75, -HX - 1.5, HX + 1.5, ROOF, 1.5, [[-16, 7, 8], [16, 7, 8]], m_stone)
 	# vaulted roof (visible) + invisible lid
 	box(Vector3(0, ROOF + 0.5, 0), Vector3(HX * 2 + 4, 1, HZ * 2 + 4), m_dark, self)
 	for z in range(-50, 51, 10):
@@ -138,8 +142,6 @@ func _build_pit() -> void:
 		box(Vector3(0, PIT_Y * 0.5 - 0.5, s * (PIT + 0.5)), Vector3(PIT * 2, depth + 1, 1), m_stone)
 	_crypt_ramps.append(mover_ramp(Vector3(-4, PIT_Y, 4), Vector3(0, 0, -1), 12.0, depth, 5.0, m_dark, Color(0.4, 0.6, 1.0)))
 	_crypt_ramps.append(mover_ramp(Vector3(4, PIT_Y, -4), Vector3(0, 0, 1), 12.0, depth, 5.0, m_dark, Color(0.4, 0.6, 1.0)))
-	# acid that floods the crypt (rests under the sub-floor)
-	moving_hazard("acid", Vector3(0, PIT_Y - 2.2, 0), Vector2(PIT * 2, PIT * 2), 20.0, 22.0, Color(0.35, 1.0, 0.25))
 	for p: Vector3 in [Vector3(-5, PIT_Y, 6.5), Vector3(5, PIT_Y, -6.5)]:
 		crate(p, Vector3(2.4, 1.1, 1.2), m_stone)
 		trim(p + Vector3(0, 1.12, 0), Vector3(1.6, 0.05, 0.4), m_gold)
@@ -179,7 +181,7 @@ func _build_chapels() -> void:
 	# side chapels off the aisles at z = -18
 	for s: float in [-1.0, 1.0]:
 		var cx := s * 38.5
-		platform(Vector3(cx, 0, -18), Vector2(14, 18), 1.0, m_tile)
+		deco_box(Vector3(cx, 0.02, -18), Vector3(14, 0.04, 18), m_tile, false)
 		wall_z(s * 46.0, -27.5, -8.5, 16, 1.0, [], m_stone)
 		wall_x(-27.0, minf(s * 32.0, s * 46.5), maxf(s * 32.0, s * 46.5), 16, 1.0, [], m_stone)
 		wall_x(-9.0, minf(s * 32.0, s * 46.5), maxf(s * 32.0, s * 46.5), 16, 1.0, [], m_stone)
@@ -192,6 +194,74 @@ func _build_chapels() -> void:
 		l.shadow_enabled = false
 		for z: float in [-24.0, -12.0]:
 			box(Vector3(cx - s * 2.0, 0.45, z), Vector3(4, 0.9, 0.7), m_wood)
+
+# ------------------------------------------------------------------ 1.0 cloister (outer yards)
+const OX := 72.0    # outer wall half x
+const OZ := 80.0    # outer wall half z
+const ARC_Y := 6.0  # arcade roof (walkable)
+const ARC_W := 6.0
+
+func _build_cloister() -> void:
+	var m_grass := tex_mat("stone", Color(0.2, 0.24, 0.18), Color(0.14, 0.17, 0.13), 0.25, 0.0, 0.95)
+	var bx := HX + 1.5   # building half x incl. wall
+	var bz := HZ + 1.5
+	# ground around the cathedral
+	platform(Vector3(-(OX + bx) * 0.5, 0, 0), Vector2(OX - bx + 2, OZ * 2 + 2), 1.0, m_grass)
+	platform(Vector3((OX + bx) * 0.5, 0, 0), Vector2(OX - bx + 2, OZ * 2 + 2), 1.0, m_grass)
+	platform(Vector3(0, 0, -(OZ + bz) * 0.5), Vector2(bx * 2, OZ - bz + 2), 1.0, m_grass)
+	platform(Vector3(0, 0, (OZ + bz) * 0.5), Vector2(bx * 2, OZ - bz + 2), 1.0, m_grass)
+	# outer wall + containment
+	for s: float in [-1.0, 1.0]:
+		wall_z(s * (OX + 1.0), -OZ - 2, OZ + 2, 12.0, 2.0, [], m_stone)
+		wall_x(s * (OZ + 1.0), -OX, OX, 12.0, 2.0, [], m_stone)
+		invisible_box(Vector3(s * (OX + 1.5), 30, 0), Vector3(1, 60, OZ * 2 + 6))
+		invisible_box(Vector3(0, 30, s * (OZ + 1.5)), Vector3(OX * 2 + 6, 60, 1))
+	invisible_box(Vector3(0, 60.5, 0), Vector3(OX * 2 + 6, 1, OZ * 2 + 6))
+	# covered arcade along the outer wall: walkable roof on pillars, ramps up in the corners
+	var ix := OX - ARC_W   # inner edge
+	var iz := OZ - ARC_W
+	for s: float in [-1.0, 1.0]:
+		platform(Vector3(s * (OX - ARC_W * 0.5), ARC_Y, 0), Vector2(ARC_W, OZ * 2), 0.5, m_dark)
+		platform(Vector3(0, ARC_Y, s * (OZ - ARC_W * 0.5)), Vector2(OX * 2 - ARC_W * 2, ARC_W), 0.5, m_dark)
+		for z in range(-72, 73, 12):
+			pillar(Vector3(s * ix, 0, z), 0.5, ARC_Y - 0.5, m_stone, false)
+		for x in range(-60, 61, 12):
+			pillar(Vector3(x, 0, s * iz), 0.5, ARC_Y - 0.5, m_stone, false)
+		trim(Vector3(s * ix, ARC_Y - 0.3, 0), Vector3(0.1, 0.3, OZ * 2), m_gold, 0.6)
+	# corner ramps (along the inner face of the arcade)
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		ramp(Vector3(c.x * (ix - 2.6), 0, c.y * (iz - 18.0)), Vector3(0, 0, c.y), 12.0, ARC_Y, 3.6, m_stone)
+		platform(Vector3(c.x * (ix - 2.6), ARC_Y, c.y * (iz - 3.0)), Vector2(3.6, 6.0), 0.5, m_dark)
+	# mausoleums with climbable roofs (ramp on one side)
+	for m: Vector3 in [Vector3(-52, 0, -52), Vector3(52, 0, 52), Vector3(-52, 0, 30), Vector3(52, 0, -48)]:
+		box(m + Vector3(0, 2.5, 0), Vector3(9, 5, 9), m_stone)
+		deco_box(m + Vector3(0, 5.15, 0), Vector3(9.6, 0.3, 9.6), m_dark)
+		ramp(m + Vector3(-signf(m.x) * 4.5 - signf(m.x) * 1.8, 0, 9.5), Vector3(0, 0, -1), 10.0, 5.0, 3.0, m_dark)
+		platform(m + Vector3(-signf(m.x) * 6.3, 5.0, -2.5), Vector2(3.0, 3.6), 0.4, m_dark)
+		window_glow(m + Vector3(0, 2.5, 4.56), Vector3(2.0, 3.0, 0.1), GLASS[2], Vector3.ZERO, 1.5, 10.0)
+		pillar(m + Vector3(signf(m.x) * 2.5, 5.0, 2.5), 0.5, 2.5, m_stone)
+	# graveyard: rows of tombstones / sarcophagi (cover), keep doors + paths clear
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7071
+	for s: float in [-1.0, 1.0]:
+		for x in [40.0, 46.0, 58.0]:
+			for z in range(-70, 71, 7):
+				if absf(z + 18.0) < 11.0 or absf(z - 18.0) < 6.0 or absf(z - 40.0) < 6.0 or rng.randf() < 0.35:
+					continue
+				var c := Vector2(s * x, z)
+				if area_free(c, Vector2(1.4, 1.0), 0.05, 2.0, 0.6):
+					var big := rng.randf() < 0.3
+					crate(Vector3(c.x, 0, c.y), Vector3(1.4, 1.2, 2.6) if big else Vector3(1.2, 1.6, 0.4), m_stone if not big else m_dark)
+	# front court (south) + rear court (north): statues + low walls
+	for x: float in [-24.0, 24.0]:
+		pillar(Vector3(x, 0, 68), 1.0, 6.0, m_stone)
+		box(Vector3(x * 0.5, 0.6, 66), Vector3(6, 1.2, 0.8), m_stone)
+		pillar(Vector3(x, 0, -66), 1.0, 6.0, m_stone)
+		box(Vector3(x * 0.5, 0.6, -64), Vector3(6, 1.2, 0.8), m_stone)
+	for p: Vector3 in [Vector3(-50, 7, 0), Vector3(50, 7, 0), Vector3(0, 7, 70), Vector3(0, 7, -70),
+			Vector3(-50, 7, -60), Vector3(50, 7, 60), Vector3(-50, 7, 60), Vector3(50, 7, -60)]:
+		var l := omni(p, Color(0.75, 0.7, 1.0), 1.8, 30.0)
+		l.shadow_enabled = false
 
 func _build_lights() -> void:
 	# chandeliers down the nave
@@ -210,7 +280,7 @@ func _build_lights() -> void:
 
 # ------------------------------------------------------------------ reshaping (0.3.0)
 func _build_movers() -> void:
-	layout_names = ["NAVE", "FLOODED CRYPT", "SEALED CRYPT", "RELIQUARY"]
+	layout_names = ["NAVE", "AISLE TOMBS", "SEALED CRYPT", "RELIQUARY"]
 	var cands: Array = []
 	for z: float in [-20.0, -8.0, 8.0, 20.0]:            # aisles (under the balconies, 8 m clearance)
 		for s: float in [-1.0, 1.0]:
@@ -230,7 +300,7 @@ func _tomb(t: Dictionary, h: float) -> Vector3:
 func layout_targets(i: int) -> Dictionary:
 	var out := {}
 	match i:
-		1:   # FLOODED CRYPT: aisle tombs rise as cover
+		1:   # AISLE TOMBS: aisle tombs rise as cover
 			for t in _tombs:
 				if t["zone"] == "aisle":
 					out[t["idx"]] = _tomb(t, 2.4)
@@ -247,14 +317,6 @@ func layout_targets(i: int) -> Dictionary:
 				out[t["idx"]] = _tomb(t, [1.2, 2.4, 3.0][k % 3])
 				k += 1
 	return out
-
-func layout_hazards(i: int) -> Dictionary:
-	if i == 1:
-		return {"acid": PIT_Y + 2.2}
-	return {}
-
-func _hazard_covers(_id: String, p: Vector3) -> bool:
-	return absf(p.x) < PIT and absf(p.z) < PIT
 
 # ------------------------------------------------------------------ contract
 func get_player_spawn() -> Transform3D:
@@ -274,16 +336,21 @@ func get_spawn_points() -> Array[Vector3]:
 		Vector3(0, PIT_Y + 0.5, 6), Vector3(0, PIT_Y + 0.5, -6),
 		# apse + chapels
 		Vector3(-10, 3.5, -46), Vector3(10, 3.5, -46), Vector3(-38, 0.5, -18), Vector3(38, 0.5, -18),
+		# cloister yards + arcade roof (1.0)
+		Vector3(-52, 0.5, -10), Vector3(52, 0.5, 10), Vector3(-52, 0.5, 48), Vector3(52, 0.5, -30),
+		Vector3(-36, 0.5, 70), Vector3(36, 0.5, 70), Vector3(-36, 0.5, -70), Vector3(36, 0.5, -70),
+		Vector3(-69, ARC_Y + 0.5, 0), Vector3(69, ARC_Y + 0.5, 20), Vector3(0, ARC_Y + 0.5, -77), Vector3(-20, ARC_Y + 0.5, 77),
 	])
 
 func get_air_spawn_points() -> Array[Vector3]:
 	return filter_spawns([
 		Vector3(0, 14, -25), Vector3(0, 14, 25), Vector3(-10, 18, 0), Vector3(10, 18, 0),
 		Vector3(0, 20, -40), Vector3(0, 16, 40), Vector3(-24, 16, -5), Vector3(24, 16, 5),
+		Vector3(-52, 14, 10), Vector3(52, 14, -10), Vector3(0, 14, 70), Vector3(0, 14, -70),
 	])
 
 func get_portal_position() -> Vector3:
 	return Vector3(0, 4.5, -45)
 
 func get_bounds() -> AABB:
-	return AABB(Vector3(-46, PIT_Y, -HZ), Vector3(92, ROOF - PIT_Y, HZ * 2))
+	return AABB(Vector3(-OX, PIT_Y, -OZ), Vector3(OX * 2, ROOF - PIT_Y, OZ * 2))

@@ -35,7 +35,7 @@
     <img class="hero-bg" src="assets/hero.jpg" alt="">
     <div class="hero-shade"></div>
     <div class="hero-inner">
-      <p class="kicker">Free alpha · v0.9.0 · now with LAN co-op</p>
+      <p class="kicker">Free alpha · v1.0.0 · character powers + new maps</p>
       <h1 class="title" data-text="REDLINE">REDLINE</h1>
       <p class="tagline">A fast, bloody, style-driven arena FPS. Dash, slide, grapple and parry your way through endless rounds of demons, and do it with <em>style</em>.</p>
       <div class="hero-actions">
@@ -93,9 +93,9 @@
     <div class="gallery">
       <figure class="g-wide"><img src="assets/elites.jpg" alt="Elite enemies with health bars, damage numbers and the style meter" loading="lazy"><figcaption>Elites stack modifiers as the rounds climb</figcaption></figure>
       <figure><img src="assets/brute_king.jpg" alt="The Brute King boss raising his hammer" loading="lazy"><figcaption>The Brute King</figcaption></figure>
-      <figure><img src="assets/sky_temple.jpg" alt="Sky Temple map: a temple floating above the clouds" loading="lazy"><figcaption>Sky Temple</figcaption></figure>
+      <figure><img src="assets/citadel.jpg" alt="Sand Citadel map: a desert fortress with a keep and a curtain wall" loading="lazy"><figcaption>Sand Citadel</figcaption></figure>
       <figure><img src="assets/drowned_city.jpg" alt="Drowned City map during a Hellfire Beams + Enchanting Rays event" loading="lazy"><figcaption>Drowned City: map events</figcaption></figure>
-      <figure><img src="assets/hell_pit.jpg" alt="Hell Pit map: basalt islands over a lava sea" loading="lazy"><figcaption>Hell Pit</figcaption></figure>
+      <figure><img src="assets/frostbite.jpg" alt="Frostbite Station map: an arctic research base around a radar mound" loading="lazy"><figcaption>Frostbite Station</figcaption></figure>
       <figure><img src="assets/foundry.jpg" alt="Foundry map with raised pillar field" loading="lazy"><figcaption>Foundry: pillar field layout</figcaption></figure>
       <figure><img src="assets/enemies.jpg" alt="Summoner, Mortar and a Swarmer pack" loading="lazy"><figcaption>Summoner, Mortar, Swarmers</figcaption></figure>
       <figure class="g-wide"><img src="assets/shop.jpg" alt="The Blood Market shop screen" loading="lazy"><figcaption>The Blood Market: spend style, not money</figcaption></figure>
@@ -134,7 +134,7 @@
   <!-- ============================================================ DOWNLOAD -->
   <section id="download" class="section download">
     <h2 class="section-title"><span>04</span>Download</h2>
-    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v0.9.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
+    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.0.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
     <div class="dl-grid">
       <a class="dl" id="download-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Windows.zip">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9ZM11.3 3.9 21 2.5v8.6h-9.7V3.9Zm0 16.2 9.7 1.4v-8.5h-9.7v7.1Z"/></svg>
@@ -186,7 +186,29 @@
     <div class="changelog">
 
       <details open>
-        <summary><span class="ver">v0.9.0</span><span class="date">2026-12-15</span><span class="sum">Dedicated server, rejoin, arsenal cards, performance</span><span class="badge">Latest</span></summary>
+        <summary><span class="ver">v1.0.0</span><span class="date">2026-12-18</span><span class="sum">Character powers, bigger solid-ground maps, turret rework</span><span class="badge">Latest</span></summary>
+        <div class="notes">
+          <h4>Character powers</h4>
+          <ul>
+            <li>Before round 1 every player picks one of 7 <b>powers</b> for the whole run. It charges while you fight (damage dealt, kills, damage taken, parries, higher style ranks charge faster); press <b>V</b> when it's full.</li>
+            <li><b>Gigantism</b> (grow 6&times;, triple health, enemies come for you and leave your team alone), <b>Rapidshot</b>, <b>Chronosphere</b> (time dome that slows enemies), <b>Hellfire</b> (burning aura), <b>Berserker</b> (huge melee + lifesteal), <b>Spectre</b> (enemies lose you) and <b>Stormcaller</b> (lightning storm). Your team sees your power too.</li>
+          </ul>
+          <h4>Maps</h4>
+          <ul>
+            <li>No more falling off: Hell Pit and Sky Temple are replaced by <b>Sand Citadel</b> (160 m desert fortress: keep, curtain wall-walk, bazaar canopies, bastions) and <b>Frostbite Station</b> (152 m arctic base: radar mound, research modules, sky-bridges to tall labs).</li>
+            <li><b>Foundry</b> now sits in a big scrapyard and <b>Cathedral</b> in a walled cloister with a graveyard and an arcade walk: every map is 144 m or more. Drowned City's acid canals are dry channels now and the Cathedral crypt no longer floods. No liquid you can fall into anywhere.</li>
+            <li>A player (or a downed body) that ends up below the map is put back on solid ground, so teammates can always revive you.</li>
+          </ul>
+          <h4>Balance</h4>
+          <ul>
+            <li><b>Turrets</b> walk around now: they plant, show a red sight line, fire a rapid burst of very fast bolts and move on. Only 1 + (players &divide; 2) turrets can be up at once.</li>
+            <li>Co-op enemies get +25% health per extra player (was +35%).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v0.9.0</span><span class="date">2026-12-15</span><span class="sum">Dedicated server, rejoin, arsenal cards, performance</span></summary>
         <div class="notes">
           <h4>Dedicated server</h4>
           <ul>

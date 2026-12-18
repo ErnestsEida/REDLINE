@@ -1,5 +1,7 @@
 extends MapBase
-## Map 1 "FOUNDRY" - industrial hall (96 x 96 m). Central furnace tower with ramps, catwalks along both
+## Map 1 "FOUNDRY" - industrial hall (96 x 96 m) inside an open scrapyard (1.0: 148 x 148 m in total:
+## container stacks, silos, a raised pipe walkway around the yard, doors out of every hall wall).
+## Central furnace tower with ramps, catwalks along both
 ## long walls joined by an overhead bridge, smelting room to the north, loading bay to the south
 ## (both through doorways), a wall-jump shaft to a sniper perch, jump pads up to the catwalks.
 ## 0.3.0: a grid of hydraulic pillars in the main hall rises/sinks between rounds, molten vents open in
@@ -46,10 +48,11 @@ func _make_materials() -> void:
 func build() -> void:
 	# ---------------------------------------------------------------- shell
 	platform(Vector3(0, 0, 0), Vector2(W * 2 + 4, W * 2 + 4), 1.0, mat_floor)
-	box(Vector3(-W - 1, 15, 0), Vector3(2, 30, W * 2 + 4))
-	box(Vector3(W + 1, 15, 0), Vector3(2, 30, W * 2 + 4))
-	box(Vector3(0, 15, -W - 1), Vector3(W * 2 + 4, 30, 2))
-	box(Vector3(0, 15, W + 1), Vector3(W * 2 + 4, 30, 2))
+	# 1.0: hall walls with big doors out to the yard (between the catwalk supports / under the catwalks)
+	wall_z(-W - 1, -W - 2, W + 2, 30, 2, [[-33, 8, 8], [33, 8, 8]], mat_wall)
+	wall_z(W + 1, -W - 2, W + 2, 30, 2, [[-33, 8, 8], [33, 8, 8]], mat_wall)
+	wall_x(-W - 1, -W, W, 30, 2, [[-40, 8, 8], [40, 8, 8]], mat_wall)
+	wall_x(W + 1, -W, W, 30, 2, [[-20, 8, 8], [20, 8, 8]], mat_wall)
 	invisible_box(Vector3(0, 30.5, 0), Vector3(W * 2 + 4, 1, W * 2 + 4))
 	# wall decoration: pipes + buttresses
 	for side: float in [-1.0, 1.0]:
@@ -73,6 +76,68 @@ func build() -> void:
 	_build_cover()
 	_build_lights()
 	_build_movers()
+	_build_yard()
+
+# ------------------------------------------------------------------ 1.0 scrapyard around the hall
+const Y_EDGE := 74.0
+const WALK_Y := 6.0
+
+func _build_yard() -> void:
+	var m_dirt := tex_mat("stone", Color(0.3, 0.27, 0.24), Color(0.22, 0.2, 0.18), 0.2, 0.0, 0.95)
+	var hw := W + 2.0
+	platform(Vector3(0, 0, -(Y_EDGE + hw) * 0.5), Vector2(Y_EDGE * 2 + 2, Y_EDGE - hw + 2), 1.0, m_dirt)
+	platform(Vector3(0, 0, (Y_EDGE + hw) * 0.5), Vector2(Y_EDGE * 2 + 2, Y_EDGE - hw + 2), 1.0, m_dirt)
+	platform(Vector3(-(Y_EDGE + hw) * 0.5, 0, 0), Vector2(Y_EDGE - hw + 2, hw * 2), 1.0, m_dirt)
+	platform(Vector3((Y_EDGE + hw) * 0.5, 0, 0), Vector2(Y_EDGE - hw + 2, hw * 2), 1.0, m_dirt)
+	# perimeter fence wall + containment
+	for s: float in [-1.0, 1.0]:
+		wall_z(s * (Y_EDGE + 1.0), -Y_EDGE - 2, Y_EDGE + 2, 10.0, 2.0, [], m_rust)
+		wall_x(s * (Y_EDGE + 1.0), -Y_EDGE, Y_EDGE, 10.0, 2.0, [], m_rust)
+		invisible_box(Vector3(s * (Y_EDGE + 1.5), 30, 0), Vector3(1, 60, Y_EDGE * 2 + 6))
+		invisible_box(Vector3(0, 30, s * (Y_EDGE + 1.5)), Vector3(Y_EDGE * 2 + 6, 60, 1))
+	invisible_box(Vector3(0, 55.5, 0), Vector3(Y_EDGE * 2 + 6, 1, Y_EDGE * 2 + 6))
+	# silos in the four corners (wall-jump between them and the fence)
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		pillar(Vector3(c.x * 64.0, 0, c.y * 64.0), 4.0, 16.0, m_rust)
+		trim(Vector3(c.x * 64.0, 12.0, c.y * 64.0 - c.y * 4.05), Vector3(3.0, 0.3, 0.1), Color(1.0, 0.5, 0.15), 1.5)
+	# raised pipe walkway around the yard (y = 6) with ramps up on every side
+	var r := 61.0
+	for s: float in [-1.0, 1.0]:
+		platform(Vector3(s * r, WALK_Y, 0), Vector2(3.0, 92.0), 0.4, m_dark)
+		platform(Vector3(0, WALK_Y, s * r), Vector2(92.0, 3.0), 0.4, m_dark)
+		deco_cyl(Vector3(s * (r + 1.2), WALK_Y - 0.8, 0), 0.5, 92.0, m_rust, Vector3(90, 0, 0))
+		deco_cyl(Vector3(0, WALK_Y - 0.8, s * (r + 1.2)), 0.5, 92.0, m_rust, Vector3(0, 0, 90))
+		for k in range(-42, 43, 14):
+			deco_box(Vector3(s * r, WALK_Y * 0.5 - 0.2, k), Vector3(0.4, WALK_Y - 0.4, 0.4), m_rust)
+			deco_box(Vector3(k, WALK_Y * 0.5 - 0.2, s * r), Vector3(0.4, WALK_Y - 0.4, 0.4), m_rust)
+		# ramps (outer side of the walkway, climbing along it)
+		ramp(Vector3(s * (r + 3.2), 0, s * 34.0), Vector3(0, 0, -s), 12.0, WALK_Y, 3.0, m_hazard)
+		platform(Vector3(s * (r + 3.2), WALK_Y, s * 20.0), Vector2(3.4, 4.0), 0.4, m_dark)
+		ramp(Vector3(-s * 34.0, 0, s * (r + 3.2)), Vector3(s, 0, 0), 12.0, WALK_Y, 3.0, m_hazard)
+		platform(Vector3(-s * 20.0, WALK_Y, s * (r + 3.2)), Vector2(4.0, 3.4), 0.4, m_dark)
+		jump_pad(Vector3(s * 56.0, 0, -s * 30.0), 22.0, Vector3(s * 4.0, 0, 0), Color(1.0, 0.65, 0.2))
+	# container stacks (cover / climbs) in the yard strips
+	var stacks := [Vector3(-56, 0, -20), Vector3(-54, 0, 12), Vector3(56, 0, 22), Vector3(54, 0, -10),
+		Vector3(-20, 0, -57), Vector3(14, 0, -55), Vector3(24, 0, 57), Vector3(-12, 0, 55),
+		Vector3(-42, 0, -66), Vector3(40, 0, 67), Vector3(-67, 0, 40), Vector3(68, 0, -42)]
+	var cols := [m_rust, mat_prop, m_dark]
+	var i := 0
+	for p: Vector3 in stacks:
+		var along_x: bool = absf(p.z) > absf(p.x)
+		var size := Vector3(7.0, 2.6, 2.8) if along_x else Vector3(2.8, 2.6, 7.0)
+		if area_free(Vector2(p.x, p.z), Vector2(size.x, size.z) * 0.5, 0.05, 5.5, 0.6):
+			crate(p, size, cols[i % 3])
+			if i % 2 == 0:
+				crate(p + Vector3.UP * 2.6, size * Vector3(0.7, 1.0, 0.7) if along_x else size * Vector3(1.0, 1.0, 0.7), cols[(i + 1) % 3])
+		i += 1
+	# scrap piles + lights
+	for p: Vector3 in [Vector3(-60, 0, -2), Vector3(60, 0, 4), Vector3(2, 0, -62), Vector3(-4, 0, 62)]:
+		crate(p, Vector3(3, 1.4, 3), m_rust)
+		crate(p + Vector3(2.5, 0, 1.5), Vector3(1.6, 0.9, 1.6), m_dark)
+	for p: Vector3 in [Vector3(-60, 9, -40), Vector3(60, 9, 40), Vector3(-40, 9, 60), Vector3(40, 9, -60),
+			Vector3(-60, 9, 30), Vector3(60, 9, -30)]:
+		var l := omni(p, Color(1.0, 0.7, 0.45), 1.8, 30.0)
+		l.shadow_enabled = false
 
 func _build_furnace() -> void:
 	# tower platform (top at FURNACE_Y), ramps N + S, chimney with molten slits
@@ -146,9 +211,11 @@ func _build_south_room() -> void:
 	for x: float in [-38.0, 38.0]:
 		crate(Vector3(x, 0, 40), Vector3(6, 2.6, 3), m_rust)
 		crate(Vector3(x + signf(x) * -0.5, 2.6, 40), Vector3(4, 2.0, 3), mat_prop)
-	for x: float in [-18.0, 18.0]:
+	for x: float in [-11.0, 11.0]:
 		crate(Vector3(x, 0, 44), Vector3(3, 1.4, 3))
 	for x in range(-40, 41, 10):
+		if absf(absf(x) - 20.0) < 1.0:
+			continue   # 1.0: open shutters = doors out to the yard
 		deco_box(Vector3(x, 5, W - 0.2), Vector3(8, 8, 0.3), m_dark)
 		trim(Vector3(x, 9.2, W - 0.3), Vector3(8, 0.2, 0.2), Color(1.0, 0.6, 0.2), 1.5)
 
@@ -260,16 +327,21 @@ func get_spawn_points() -> Array[Vector3]:
 		# catwalks + bridge
 		Vector3(45, CAT_Y + 0.5, -24), Vector3(45, CAT_Y + 0.5, 22), Vector3(-45, CAT_Y + 0.5, 24),
 		Vector3(-45, CAT_Y + 0.5, -22), Vector3(-16, CAT_Y + 0.5, -20), Vector3(16, CAT_Y + 0.5, -20),
+		# scrapyard + pipe walkway (1.0)
+		Vector3(-62, 0.5, -30), Vector3(62, 0.5, 30), Vector3(-30, 0.5, 69), Vector3(30, 0.5, -69),
+		Vector3(-66, 0.5, 8), Vector3(66, 0.5, -16), Vector3(6, 0.5, 66), Vector3(-6, 0.5, -66),
+		Vector3(-61, WALK_Y + 0.5, -10), Vector3(61, WALK_Y + 0.5, 12), Vector3(10, WALK_Y + 0.5, 61), Vector3(-12, WALK_Y + 0.5, -61),
 	])
 
 func get_air_spawn_points() -> Array[Vector3]:
 	return filter_spawns([
 		Vector3(-20, 12, -6), Vector3(20, 12, 6), Vector3(0, 16, -26), Vector3(0, 16, 22),
 		Vector3(-30, 14, -40), Vector3(30, 14, -40), Vector3(-30, 13, 24), Vector3(30, 13, -28),
+		Vector3(-62, 14, 0), Vector3(62, 14, 0), Vector3(0, 14, 62), Vector3(0, 14, -62),
 	])
 
 func get_portal_position() -> Vector3:
 	return Vector3(-16, 1.5, 22)
 
 func get_bounds() -> AABB:
-	return AABB(Vector3(-W, 0, -W), Vector3(W * 2, 30, W * 2))
+	return AABB(Vector3(-Y_EDGE, 0, -Y_EDGE), Vector3(Y_EDGE * 2, 30, Y_EDGE * 2))

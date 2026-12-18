@@ -2,8 +2,8 @@ extends Node
 ## Map validation: for every map in MAPS, check spawn points, portal, bounds and navmesh connectivity.
 ## Usage: add as a child, set `main` (unused, may be null), then `await run()` -> failure count.
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
-	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/citadel.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd"]
 
 var main: Node
 var failures := 0
@@ -141,29 +141,35 @@ func _gameplay_pieces() -> void:
 	p.queue_free()
 	map.queue_free()
 	await _frames(3)
-	# lava (Hell Pit): falling in hurts and launches back up
+	# 1.0: no liquids / voids to fall into on any map (only Foundry's floor vents, over solid floor)
+	var pools: Array = []
+	for path in MAPS:
+		var m: Node3D = load(path).new()
+		add_child(m)
+		await _frames(3)
+		for a in m.find_children("*", "Area3D", true, false):
+			if a.get_meta("hazard", false) and not str(a.get_parent().name).begins_with("Hazard_vent"):
+				pools.append("%s %s" % [m.map_name, a.global_position])
+		for id in m.moving_hazards:
+			if not str(id).begins_with("vent"):
+				pools.append("%s %s" % [m.map_name, id])
+		m.queue_free()
+		await _frames(2)
+	_check("no liquid / void hazards on any map (1.0)", pools.is_empty(), str(pools))
+	# falling out of the world puts the player back on solid ground (alive and downed)
 	map = load(MAPS[2]).new()
 	add_child(map)
 	await _frames(10)
 	p = load("res://scripts/player/player.gd").new()
-	p.position = Vector3(0, -5.0, 30)
+	p.position = Vector3(0, -530.0, 0)   # below the scene map (EMPTY: floor at -501, spawn (3, -499.5, 3))
 	add_child(p)
-	max_vy = 0.0
-	for i in 90:
-		await get_tree().physics_frame
-		max_vy = maxf(max_vy, p.velocity.y)
-	_check("lava burns + launches player", p.hp < Tuning.max_hp and max_vy > 20.0, "hp %.0f vy %.1f" % [p.hp, max_vy])
-	# an enemy dropped into lava dies
-	var e: Node3D = load("res://scripts/enemies/husk.gd").new()
-	e.position = Vector3(0, -5.0, -30)
-	add_child(e)
-	var died := false
-	for i in 90:
-		await get_tree().physics_frame
-		if not is_instance_valid(e) or e.dead:
-			died = true
-			break
-	_check("lava kills enemies", died)
+	await _frames(5)
+	var home := Vector3(3, -499.5, 3)
+	_check("player below the map is rescued onto ground", p.global_position.distance_to(home) < 2.0 and not p.dead, str(p.global_position))
+	p.dead = true
+	p.global_position = Vector3(10, -540.0, 10)
+	await _frames(5)
+	_check("a downed body below the map is put back on ground", p.global_position.distance_to(home) < 2.0, str(p.global_position))
 	if is_instance_valid(p):
 		p.queue_free()
 	map.queue_free()

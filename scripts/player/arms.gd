@@ -158,7 +158,7 @@ func try_punch_now() -> void:
 	if current_arm == 0:
 		if _punch_cd > 0.0 or _switch_t < 0.5:
 			return
-		_punch_cd = FB_COOLDOWN
+		_punch_cd = FB_COOLDOWN / (2.0 if Run.power_melee > 1.0 else 1.0)
 		_arm_t = 0.0
 		Sfx.play("punch", -4.0)
 		if _recent_shotgun():
@@ -168,7 +168,7 @@ func try_punch_now() -> void:
 	else:
 		if _knuckle_cd > 0.0 or _switch_t < 0.5:
 			return
-		_knuckle_cd = KNUCKLE_COOLDOWN
+		_knuckle_cd = KNUCKLE_COOLDOWN / (2.0 if Run.power_melee > 1.0 else 1.0)
 		_arm_t = 0.0
 		_knuckle_pending = KNUCKLE_WINDUP
 		Sfx.play("brute_swing" if Sfx.has_sound("brute_swing") else "punch", -6.0, 0.05)
@@ -533,7 +533,7 @@ func _try_punch() -> bool:
 			if hay:
 				combo = 0
 			best.knockback(fwd * (18.0 if hay else 10.0) + Vector3.UP * (9.0 if hay else 3.0))
-			best.take_damage({"amount": FB_DAMAGE * (3.0 if hay else 1.0), "point": best.global_position + Vector3.UP,
+			best.take_damage({"amount": FB_DAMAGE * (3.0 if hay else 1.0) * Run.power_melee, "point": best.global_position + Vector3.UP,
 				"dir": fwd, "source": "punch", "stagger": true, "airborne": player.is_airborne()})
 			player.heal(FB_HEAL * (2.0 if hay else 1.0))
 			player.add_trauma(0.35 if hay else 0.15)
@@ -655,7 +655,7 @@ func _knuckle_impact() -> void:
 				e._shield_down = maxf(e._shield_down, 2.5)
 		var flat := Vector3(fwd.x, 0, fwd.z).normalized()
 		e.knockback(flat * 9.0 * falloff + Vector3.UP * 14.0 * falloff)
-		e.take_damage({"amount": KNUCKLE_DAMAGE * falloff, "point": c, "dir": fwd, "source": "knuckle",
+		e.take_damage({"amount": KNUCKLE_DAMAGE * falloff * Run.power_melee, "point": c, "dir": fwd, "source": "knuckle",
 			"stagger": true, "airborne": player.is_airborne()})
 	# the blast wave also erases enemy projectiles (no reflect, no heal)
 	for p in get_tree().get_nodes_in_group("enemy_projectile"):

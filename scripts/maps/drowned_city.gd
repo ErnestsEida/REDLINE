@@ -2,8 +2,8 @@ extends MapBase
 ## Map 4 "DROWNED CITY" (0.5.0) - a ruined, half-sunk city district (144 x 144 m).
 ## A 5x5 grid of city blocks around a raised central plaza with a fountain. Most blocks are
 ## buildings you can climb (outside ramps up to the roof, rooftop bridges between neighbours),
-## some are ruins / rubble yards. Two acid canals cut across the district, crossed by bridges
-## at every street. Fall into a canal and the acid burns and throws you back out.
+## some are ruins / rubble yards. Two dry storm channels cut across the district (1.0: no more acid),
+## crossed by bridges at every street; ramps at the ends and in the middle lead back up.
 ## Layouts: STREETS (default), BARRICADES (cover blocks rise in the streets), TOWERS (tall
 ## columns to wall-jump onto roofs), RUBBLE (random blocks of every height).
 
@@ -13,7 +13,6 @@ const FOOT := 16.0           # building footprint
 const CANAL_Z := 39.0        # canals at z = +-39
 const CANAL_W := 8.0
 const CANAL_FLOOR := -4.0
-const ACID_Y := -2.5
 const PLAZA_Y := 1.5
 const COL_H := 12.0
 const HEIGHTS := [5.0, 7.0, 4.0, 6.0, 9.0, 4.0, 6.0, 7.0, 5.0, 8.0, 6.0, 4.0, 0.0, 5.0, 7.0, 6.0, 9.0, 5.0, 4.0, 7.0, 6.0, 8.0, 5.0, 6.0, 4.0]
@@ -83,7 +82,10 @@ func _build_canals() -> void:
 	for s: float in [-1.0, 1.0]:
 		var z := s * CANAL_Z
 		box(Vector3(0, CANAL_FLOOR - 0.5, z), Vector3(EDGE * 2, 1.0, CANAL_W), m_moss)
-		hazard(Vector3(0, ACID_Y, z), Vector2(EDGE * 2, CANAL_W), 25.0, 24.0, Color(0.45, 1.0, 0.25))
+		# 1.0: dry channel - ramps back up to the street (both ends + between the middle bridges)
+		ramp(Vector3(-EDGE + 14.0, CANAL_FLOOR, z), Vector3.LEFT, 12.0, -CANAL_FLOOR, CANAL_W - 0.4, m_concrete)
+		ramp(Vector3(EDGE - 14.0, CANAL_FLOOR, z), Vector3.RIGHT, 12.0, -CANAL_FLOOR, CANAL_W - 0.4, m_concrete)
+		ramp(Vector3(8.0, CANAL_FLOOR, z), Vector3.LEFT, 12.0, -CANAL_FLOOR, CANAL_W - 0.4, m_concrete)
 		# canal walls (visible faces under the street edge)
 		for e: float in [-1.0, 1.0]:
 			deco_box(Vector3(0, -2.0, z + e * (CANAL_W * 0.5 - 0.05)), Vector3(EDGE * 2, 4.0, 0.1), m_moss, false)
@@ -170,7 +172,7 @@ func _build_lights() -> void:
 			l.shadow_enabled = false
 	for s: float in [-1.0, 1.0]:
 		for x in [-40.0, 0.0, 40.0]:
-			var l := omni(Vector3(x, -1.0, s * CANAL_Z), Color(0.45, 1.0, 0.25), 2.2, 16.0)
+			var l := omni(Vector3(x, -1.0, s * CANAL_Z), Color(0.7, 0.9, 0.75), 1.4, 16.0)
 			l.shadow_enabled = false
 	var c := omni(Vector3(0, 8, 0), Color(0.8, 1.0, 0.8), 2.0, 26.0)
 	c.shadow_enabled = false

@@ -72,6 +72,7 @@ var _net_buf: Array = []       # [[recv_s, pos, yaw, vel], ...]
 var _net_last_local_hit := -10.0
 var _net_snap_t := 0.0
 var _retarget_t := 0.0
+var _time_f := 1.0   # 1.0 Chronosphere time factor (1 = normal)
 const NET_SNAP_RATE := 0.05
 const NET_DELAY := 0.1
 
@@ -252,7 +253,7 @@ func current_speed_mult() -> float:
 		m *= 1.4
 	if chill_t > 0.0:
 		m *= 0.55   # 0.9.0 Frost Rounds
-	return m
+	return m * _time_f
 
 ## 0.9.0 Frost Rounds: slow for t seconds (host; clients forward with Net.request_call).
 var chill_t := 0.0
@@ -286,6 +287,10 @@ func _physics_process(delta: float) -> void:
 			player = t
 		if player == null:
 			return
+	# 1.0 powers: Chronosphere slows time around this enemy; a Spectre target is lost
+	_time_f = Powers.time_factor(global_position) if Powers.any_active else 1.0
+	var raw_delta := delta
+	delta *= _time_f
 	state_time += delta
 	_alive_time += delta
 	_since_hit += delta
@@ -297,10 +302,12 @@ func _physics_process(delta: float) -> void:
 	if state == "stagger":
 		if state_time > stagger_time():
 			_set_state("chase")
+	elif player.power == "spectre" and not is_boss:
+		move = Vector3.ZERO   # lost track of the Spectre: stand around confused
 	else:
 		move = _ai(delta, to_p, dist) * current_speed_mult()
 
-	var step_k := delta / maxf(get_physics_process_delta_time(), 0.0001)   # 2 when LOD-skipping
+	var step_k := raw_delta / maxf(get_physics_process_delta_time(), 0.0001)   # 2 when LOD-skipping
 	if flying:
 		_knock = _knock.move_toward(Vector3.ZERO, 30.0 * delta)
 		velocity = move + _knock
@@ -595,6 +602,9 @@ func pick_target() -> Player:
 		var d: float = p.global_position.distance_to(global_position)
 		if p == player:
 			d *= 0.7
+		match p.power:   # 1.0 powers: giants draw aggro (two giants split by distance), spectres are ignored
+			"gigantism": d *= 0.1
+			"spectre": d *= 8.0
 		if d < best_d:
 			best_d = d
 			best = p

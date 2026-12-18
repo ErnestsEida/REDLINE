@@ -12,3 +12,6 @@ func get_player_spawn() -> Transform3D:
 
 func get_spawn_points() -> Array[Vector3]:
 	return [Vector3(3, -499.5, 3)]
+
+func get_bounds() -> AABB:
+	return AABB(Vector3(-50, -505, -50), Vector3(100, 600, 100))

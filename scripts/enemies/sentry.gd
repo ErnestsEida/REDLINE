@@ -1,24 +1,35 @@
 extends EnemyBase
-## Sentry: stationary laser turret. Rises out of the floor, tracks you, then charges (thin red sight
-## line + rising whine) and fires a sweeping beam that turns toward you at a limited rate - outrun it,
-## jump it or break line of sight. Armored shell (35% damage); its glowing core on top takes full damage.
+## Sentry (1.0 rework): a tripod turret that WALKS by default, keeping mid range and strafing. To shoot
+## it plants itself (legs splay, column rises), paints you with a thin red sight line, then hoses you with
+## a rapid burst of very fast bolts, packs up and walks again. Break line of sight or dash through the
+## burst. Armored shell (35% damage); its glowing core on top takes full damage.
 
-var DEPLOY := 1.1
-var CHARGE := 1.0
-var FIRE := 1.7
-var COOLDOWN_MIN := 2.2
-var COOLDOWN_MAX := 3.2
-var TURN_RATE := 38.0         # deg/s while firing
-var TRACK_RATE := 120.0       # deg/s while idle
-var BEAM_DAMAGE := 12.0       # per tick
-var BEAM_TICK := 0.25
+const PROJECTILE := preload("res://scripts/combat/projectile.gd")
+var DEPLOY := 1.0
+var PLANT := 0.5
+var CHARGE := 0.55
+var PACK := 0.45
+var WALK_MIN := 2.0
+var WALK_MAX := 3.5
+var BURST := 10
+var BURST_GAP := 0.06
+var BOLT_SPEED := 72.0
+var BOLT_DAMAGE := 3.5
+var BOLT_COLOR := Color(1.0, 0.25, 0.15)
+var SPREAD := 0.45
+var PREF_MIN := 13.0
+var PREF_MAX := 26.0
+var TRACK_RATE := 160.0       # deg/s
 var BEAM_RANGE := 70.0
 var SHELL_ARMOR := 0.35
 
 var _aim := Vector3.FORWARD     # world aim direction of the barrel
 var _cooldown := 1.0
-var _tick := 0.0
+var _shots_left := 0
+var _strafe := 1.0
 var _rise := 0.0
+var _plant := 0.0               # 0 walking (low column), 1 planted
+var _gait := 0.0
 var _beam: MeshInstance3D
 var _beam_mat: StandardMaterial3D
 var _spin := 0.0
@@ -27,7 +38,7 @@ var _hum_cd := 0.0
 func _init() -> void:
 	enemy_id = "sentry"
 	max_hp = 5.0
-	move_speed = 0.0
+	move_speed = 4.2
 	body_height = 2.4
 	head_radius = 0.3
 	body_radius = 0.6
@@ -111,7 +122,8 @@ func _ready() -> void:
 	super._ready()
 	_aim = -global_basis.z
 	_set_state("deploy")
-	_cooldown = randf_range(0.6, 1.4)
+	_cooldown = randf_range(WALK_MIN, WALK_MAX)
+	_strafe = 1.0 if randf() < 0.5 else -1.0
 	snd("alert", 0.0)
 
 func _should_face_player() -> bool:
@@ -139,48 +151,78 @@ func _turn(rate_deg: float, delta: float) -> void:
 	var step := minf(1.0, deg_to_rad(rate_deg) * delta / ang)
 	_aim = _aim.slerp(want, step).normalized()
 
-func _ai(delta: float, _to_p: Vector3, _dist: float) -> Vector3:
+func _ai(delta: float, to_p: Vector3, dist: float) -> Vector3:
 	_hum_cd -= delta
+	var flat := Vector3(to_p.x, 0, to_p.z).normalized()
 	match state:
 		"deploy":
 			_rise = clampf(state_time / DEPLOY, 0.0, 1.0)
 			if state_time >= DEPLOY:
-				_set_state("track")
-		"track":
+				_set_state("walk")
+		"walk", "chase", "track":
+			if state != "walk":
+				_set_state("walk")
+			_plant = maxf(0.0, _plant - delta / PACK)
 			_turn(TRACK_RATE, delta)
 			_cooldown -= delta
+			_gait += delta * 9.0
 			if _hum_cd <= 0.0:
 				_hum_cd = randf_range(2.5, 4.0)
 				snd("idle", -10.0)
-			if _cooldown <= 0.0 and _has_los():
+			var los := _has_los()
+			if _cooldown <= 0.0 and los and dist < 45.0:
+				_set_state("plant")
+				snd("alert", -4.0)
+				return Vector3.ZERO
+			if not los or dist > PREF_MAX:
+				return _nav_dir_to(player.global_position, delta) * move_speed
+			if dist < PREF_MIN:
+				return (-flat + flat.cross(Vector3.UP) * _strafe * 0.6 + _separation()).normalized() * move_speed
+			return (flat.cross(Vector3.UP) * _strafe + _separation()).normalized() * move_speed * 0.8
+		"plant":
+			_plant = clampf(state_time / PLANT, 0.0, 1.0)
+			_turn(TRACK_RATE, delta)
+			if state_time >= PLANT:
 				_set_state("charge_windup")
 				if Sfx.has_sound("laser_charge"):
-					EnemyNet.sound_at("laser_charge", _eye(), 0.0)
+					EnemyNet.sound_at("laser_charge", _eye(), -2.0)
 				else:
 					snd("windup", 0.0, "windup")
 		"charge_windup":
 			_windup_glow = clampf(state_time / atk(CHARGE), 0.0, 1.0)
-			_turn(TRACK_RATE * 0.6, delta)
+			_turn(TRACK_RATE, delta)
 			if state_time >= atk(CHARGE):
 				_set_state("fire")
-				_tick = 0.0
-				if Sfx.has_sound("laser_beam"):
-					EnemyNet.sound_at("laser_beam", _eye(), 2.0)
-				else:
-					snd("attack", 2.0, "charge_shot")
+				_shots_left = BURST
 		"fire":
-			_turn(TURN_RATE * attack_speed_mult, delta)
-			_tick -= delta
-			if _tick <= 0.0:
-				_tick = BEAM_TICK
-				_beam_hit()
-			if state_time >= FIRE:
-				_cooldown = randf_range(COOLDOWN_MIN, COOLDOWN_MAX) / attack_speed_mult
-				_set_state("track")
-		"chase":
-			# base returns here after a stagger (parry)
-			_set_state("track")
+			_turn(TRACK_RATE * 0.5, delta)
+			var gap := atk(BURST_GAP)
+			if _shots_left > 0 and state_time >= (BURST - _shots_left) * gap:
+				_fire()
+				_shots_left -= 1
+			if _shots_left <= 0 and state_time > BURST * gap + 0.15:
+				_set_state("pack")
+		"pack":
+			_plant = clampf(1.0 - state_time / PACK, 0.0, 1.0)
+			if state_time >= PACK:
+				_cooldown = randf_range(WALK_MIN, WALK_MAX) / attack_speed_mult
+				_strafe *= -1.0
+				_set_state("walk")
 	return Vector3.ZERO
+
+func _fire() -> void:
+	var from := _eye() + _aim * 0.95 * size_mult
+	var target := player.global_position + Vector3.UP * 1.0 + player.velocity * 0.08
+	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * SPREAD
+	EnemyNet.projectile({"velocity": ((target + spread) - from).normalized() * BOLT_SPEED,
+		"damage": dmg(BOLT_DAMAGE), "radius": 0.12, "color": BOLT_COLOR, "position": from})
+	EnemyNet.event(self, "_net_fire_fx")
+	_net_fire_fx()
+
+func _net_fire_fx() -> void:
+	var from := _eye() + _aim * 0.95 * size_mult
+	Mk.flash_light(get_tree().current_scene, from, BOLT_COLOR, 2.5, 4.0, 0.04)
+	snd("attack", -6.0, "drone_shoot")
 
 ## Beam end point (first world hit).
 func _beam_end() -> Vector3:
@@ -189,17 +231,6 @@ func _beam_end() -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(from, to, Mk.LAYER_WORLD)
 	var res := get_world_3d().direct_space_state.intersect_ray(q)
 	return res["position"] if not res.is_empty() else to
-
-func _beam_hit() -> void:
-	var from := _eye() + _aim * 0.9 * size_mult
-	var to := _beam_end()
-	for pl in EnemyNet.players_alive():   # co-op: the beam burns anyone standing in it (host decides)
-		var a: Vector3 = pl.global_position + Vector3.UP * 0.3
-		var b: Vector3 = pl.global_position + Vector3.UP * 1.6
-		var c := Geometry3D.get_closest_points_between_segments(from, to, a, b)
-		if c[0].distance_to(c[1]) < 0.55 + 0.15 * size_mult:
-			EnemyNet.hurt(self, pl, BEAM_DAMAGE, enemy_id)
-	Mk.burst(get_tree().current_scene, to, Color(1.0, 0.4, 0.2), 4, 4.0, 0.05, 0.25, -_aim, 60.0, -5.0)
 
 ## Armored shell: only the core (head hitbox) takes full damage. Explosions get through partly.
 func take_damage(info: Dictionary) -> void:
@@ -229,9 +260,13 @@ func _process(delta: float) -> void:
 			_aim = _aim.slerp(_net_aim.normalized(), minf(1.0, delta * 12.0)).normalized()
 		if state == "deploy":
 			_rise = clampf(state_time / DEPLOY, 0.0, 1.0)
+		var want_plant := 1.0 if state in ["plant", "charge_windup", "fire"] else 0.0
+		_plant = move_toward(_plant, want_plant, delta / PLANT)
+		if state == "walk":
+			_gait += delta * 9.0 * clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
 	else:
 		EnemyNet.host_sync(self, delta, {"aim": _aim.snapped(Vector3.ONE * 0.02)})
-	var show := not dead and (state == "fire" or state == "charge_windup")
+	var show := not dead and state == "charge_windup"
 	_beam.visible = show
 	if show:
 		var from := _eye() + _aim * 0.9 * size_mult
@@ -246,18 +281,22 @@ func _process(delta: float) -> void:
 		if len > 0.05:
 			_beam.global_position = (from + to) * 0.5
 			_beam.look_at(to, Vector3.UP if absf(_aim.y) < 0.99 else Vector3.RIGHT)
-			var w := 0.03 if state == "charge_windup" else 0.22 + sin(Time.get_ticks_msec() * 0.05) * 0.04
-			w *= size_mult
+			var w := 0.03 * size_mult
 			_beam.scale = Vector3(w, w, len)
-			_beam_mat.albedo_color.a = (0.3 + 0.5 * _windup_glow) if state == "charge_windup" else 0.75
+			_beam_mat.albedo_color.a = 0.3 + 0.5 * _windup_glow
 
 func _animate(delta: float) -> void:
 	rig.begin()
 	# deploy: column rises out of the ground, legs unfold
 	var rise := _rise if state == "deploy" else 1.0
-	rig.offset("column", Vector3(0, -1.1 * (1.0 - rise), 0))
+	var low := 0.35 * (1.0 - _plant)   # walking: column tucked in
+	rig.offset("column", Vector3(0, -1.1 * (1.0 - rise) - low, 0))
+	var walking := state == "walk"
 	for i in 3:
-		rig.pose("leg%d" % i, Vector3(-40.0 * (1.0 - rise), 0, 0))
+		var swing := sin(_gait + i * TAU / 3.0) * 22.0 if walking else 0.0
+		rig.pose("leg%d" % i, Vector3(-40.0 * (1.0 - rise) + swing + 18.0 * (1.0 - _plant), 0, 0))
+	if walking:
+		rig.offset("base", Vector3(0, absf(sin(_gait * 1.5)) * 0.08, 0))
 	# turret yaw / barrel pitch from the aim vector (rig is local to the body; body never rotates)
 	var local := global_basis.inverse() * _aim
 	var yaw := rad_to_deg(atan2(-local.x, -local.z))

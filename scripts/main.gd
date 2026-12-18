@@ -26,7 +26,8 @@ var net_session: Node = null
 var map_events: MapEvents = null
 var procs: Procs = null
 var buffs: Buffs = null
-var arsenal: Arsenal = null   # LAN co-op only
+var arsenal: Arsenal = null
+var powers: Powers = null     # 1.0 character powers   # LAN co-op only
 
 func _ready() -> void:
 	# Launched directly (F5 in the editor, autotest, --shots): start a run in place.
@@ -82,6 +83,10 @@ func _ready() -> void:
 	buffs = Buffs.new()            # 0.8.0: power-up buffs + host drops / crates / barrels
 	buffs.name = "Buffs"
 	add_child(buffs)
+
+	powers = Powers.new()          # 1.0: character power (picked before round 1, V to fire)
+	powers.name = "Powers"
+	add_child(powers)
 
 	arsenal = Arsenal.new()        # 0.9.0: visual arsenal upgrade cards (daggers, missiles, drones...)
 	arsenal.name = "Arsenal"

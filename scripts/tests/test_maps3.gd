@@ -2,8 +2,8 @@ extends Node
 ## 0.3.0 reshaping arenas: every map goes through every layout; nav, spawns and crush-safety per layout.
 ## Suite: --suite=maps3 --map=res://scripts/tests/empty_map.gd --no-rounds
 
-const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/hell_pit.gd",
-	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/sky_temple.gd"]
+const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/citadel.gd",
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd"]
 
 var main: Node
 var failures := 0
@@ -198,7 +198,7 @@ func _carry_test(map: Node3D, p: Player) -> void:
 	await _wait_reshape(map)
 	Game.god_mode = true
 
-## Cathedral: flooding the crypt hurts a player inside; sealing it lifts the player to the nave.
+## Cathedral: the crypt is safe in every layout (1.0); sealing it lifts the player to the nave.
 func _flood_test(map: Node3D, p: Player) -> void:
 	if p == null:
 		return
@@ -212,7 +212,7 @@ func _flood_test(map: Node3D, p: Player) -> void:
 	map.apply_layout(1)
 	await _wait_reshape(map)
 	await _frames(30)
-	_check("CATHEDRAL: flooded crypt burns + launches the player", p.hp < Tuning.max_hp, "hp %.0f" % p.hp)
+	_check("CATHEDRAL: AISLE TOMBS leaves the crypt harmless (1.0: no acid)", p.hp >= Tuning.max_hp - 0.01, "hp %.0f" % p.hp)
 	p.hp = Tuning.max_hp
 	p.hard_damage = 0.0
 	map.apply_layout(0, true)

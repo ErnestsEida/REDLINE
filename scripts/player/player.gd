@@ -84,6 +84,8 @@ const GRAPPLE_ACCEL := 160.0
 const GRAPPLE_MAX_TIME := 1.4
 const GRAPPLE_ARRIVE := 2.4
 
+var power := ""          # 1.0: active character power id ("" = none), synced to peers
+var eye_bonus := 0.0     # 1.0: extra camera height (Gigantism)
 var ghost := false   # 0.9.0 dedicated server: the host's invisible stand-in (not a player)
 
 func _ready() -> void:
@@ -200,6 +202,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 		velocity.y -= Tuning.gravity * delta
 		move_and_slide()
+		if _below_world():
+			rescue_to_ground()   # 1.0: a downed body never falls forever - teammates can reach it
 		return
 
 	var on_floor := is_on_floor()
@@ -315,14 +319,43 @@ func speed_style_bonus() -> float:
 	var over := clampf((horizontal_speed() - Tuning.walk_speed) / 30.0, 0.0, 1.0)
 	return 1.0 + over * 0.5 + (0.15 if is_airborne() else 0.0)
 
+## 1.0: below the map (glitch, knocked off an edge...)?
+func _below_world() -> bool:
+	var floor_y := -40.0
+	var sc := get_tree().current_scene
+	var map = sc.get("map") if sc else null
+	if map != null and map.has_method("get_bounds"):
+		floor_y = map.get_bounds().position.y - 12.0
+	return global_position.y < floor_y
+
+## 1.0: put the player on the nearest spawn point (solid ground).
+func rescue_to_ground() -> void:
+	var sc := get_tree().current_scene
+	var map = sc.get("map") if sc else null
+	var best: Vector3 = Vector3(0, 2, 0)
+	if map != null:
+		best = map.get_player_spawn().origin
+		var bd := INF
+		for sp: Vector3 in map.get_spawn_points():
+			var d := Vector2(sp.x - global_position.x, sp.z - global_position.z).length()
+			if d < bd:
+				bd = d
+				best = sp
+	global_position = best + Vector3.UP * 0.6
+	velocity = Vector3.ZERO
+	stop_grapple_pull()
+
 ## Short upward camera kick (parry, knuckle blast).
 func kick_camera(deg: float) -> void:
 	_cam_kick = minf(_cam_kick + deg, 12.0)
 
 func _post_physics(delta: float) -> void:
-	# safety: fell out of the world
-	if global_position.y < -40.0:
-		take_damage(9999.0, Vector3.ZERO, "void")
+	# safety: fell out of the world -> back onto solid ground (1.0: no more endless falls)
+	if _below_world():
+		rescue_to_ground()
+		if not dead and hp > 1.0:
+			hp = maxf(1.0, hp - 15.0)
+			Events.player_damaged.emit(15.0)
 
 	_update_health(delta)
 
@@ -573,7 +606,11 @@ func take_damage(amount: float, from_pos := Vector3.ZERO, source := "") -> void:
 		var sc := get_tree().current_scene
 		if sc != null and "buffs" in sc and sc.buffs != null and sc.buffs.absorb_hit():
 			return   # 0.8.0 AEGIS power-up
-		amount *= Tuning.enemy_damage_mult
+		if power == "hellfire":   # 1.0 HELLFIRE: immune to explosions and fire
+			for k in ["explo", "fire", "burn", "lava", "mortar", "bloater", "detonator", "inferno", "blast"]:
+				if source.contains(k):
+					return
+		amount *= Tuning.enemy_damage_mult * Run.incoming_mult()
 	hp -= amount
 	hard_damage = minf(hard_damage + amount * Tuning.hard_ratio, Tuning.max_hp - 1.0)
 	_hard_timer = Tuning.hard_delay
@@ -637,7 +674,7 @@ func _process(delta: float) -> void:
 	if is_remote:
 		_remote_process(delta)
 		return
-	var target_eye := EYE_SLIDE if state == State.SLIDE else EYE_STAND
+	var target_eye := (EYE_SLIDE if state == State.SLIDE else EYE_STAND) + eye_bonus
 	if dead:
 		target_eye = yaw_pivot.position.y
 	_eye = lerpf(_eye, target_eye, 1.0 - exp(-20.0 * delta))
@@ -704,7 +741,7 @@ func net_state() -> Dictionary:
 		"p": global_position, "v": velocity, "y": yaw_pivot.global_rotation.y, "pi": _pitch,
 		"st": int(state), "fl": is_on_floor(), "hp": hp, "mh": Tuning.max_hp, "d": dead, "dn": downed,
 		"w": wid, "wv": variant, "fc": _net_fire_count, "pc": _net_punch_count,
-		"arm": int(arms.get("current_arm")) if arms else 0, "g": g,
+		"arm": int(arms.get("current_arm")) if arms else 0, "g": g, "pw": power,
 	}
 
 func _net_send_tick(delta: float) -> void:
@@ -773,6 +810,7 @@ func net_push_state(st: Dictionary) -> void:
 	var was_dead := dead
 	dead = bool(st.get("d", false))
 	downed = bool(st.get("dn", false))
+	power = str(st.get("pw", ""))
 	if was_dead and not dead:
 		Events.player_revived.emit()
 

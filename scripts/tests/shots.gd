@@ -20,6 +20,11 @@ func _run() -> void:
 	Game.god_mode = true
 	main.director.paused_by_test = true
 	await _wait(10)
+	if main.director.power_pick != null and not ("--powershots" in OS.get_cmdline_user_args()):
+		main.director.power_pick.queue_free()   # 1.0: the pre-run power pick would cover the shots
+		main.director.power_pick = null
+		get_tree().paused = false
+		await _wait(2)
 	if "--propshots" in OS.get_cmdline_user_args():
 		var fwd: Vector3 = -p.yaw_pivot.global_basis.z
 		var right: Vector3 = p.yaw_pivot.global_basis.x
@@ -38,6 +43,37 @@ func _run() -> void:
 		p.look_at_point(base + Vector3.UP * 0.8 + fwd * 1.0)
 		await _wait(4)
 		await _shot("powerups")
+		get_tree().quit()
+		return
+	if "--powershots" in OS.get_cmdline_user_args():
+		main.director.open_power_pick()
+		var pick: Node = main.director.power_pick
+		await _wait(10)
+		await _shot("power_pick")
+		pick.pick(0)
+		await _wait(5)
+		var fwd2: Vector3 = -p.yaw_pivot.global_basis.z
+		# a teammate as a giant (avatar x6) + a walking sentry
+		var av: Node3D = load("res://scripts/net/avatar_model.gd").new()
+		av.setup("GIANT", Color(0.2, 0.6, 1.0))
+		main.add_child(av)
+		av.global_position = p.global_position + fwd2 * 26.0 + p.yaw_pivot.global_basis.x * 6.0
+		av.scale = Vector3.ONE * Powers.GIANT_SCALE
+		var s1: Node = main.spawn_enemy(EnemyRegistry.script_of("sentry"), p.global_position + fwd2 * 10.0 - p.yaw_pivot.global_basis.x * 3.0, [])
+		main.powers.charge = main.powers.cost()
+		await _wait(60)
+		await _shot("power_ready")
+		Run.power = "chronosphere"
+		main.powers.charge = main.powers.cost()
+		main.powers.activate()
+		await _wait(30)
+		await _shot("power_chrono")
+		main.powers._end()
+		Run.power = "hellfire"
+		main.powers.charge = main.powers.cost()
+		main.powers.activate()
+		await _wait(30)
+		await _shot("power_hellfire")
 		get_tree().quit()
 		return
 	if "--bossshots" in OS.get_cmdline_user_args():

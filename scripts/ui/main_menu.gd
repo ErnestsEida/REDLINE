@@ -377,6 +377,7 @@ func _fill_controls() -> void:
 		[b.call("punch"), "Punch · parry projectiles & glowing attacks"],
 		[b.call("grapple"), "Grappling hook"],
 		[b.call("switch_arm"), "Switch arm"],
+		[b.call("power"), "Unleash your character power (when charged)"],
 		[b.call("restart"), "Restart"],
 		[b.call("pause"), "Pause"],
 		["F1", "Live tuning   (F2 god · F3 spawn · F4 slow-mo)"],

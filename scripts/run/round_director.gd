@@ -70,6 +70,47 @@ func begin() -> void:
 	var next := Run.round + 1
 	Events.hud_message.emit("%s\nROUND %d" % [map.map_name if map else "", next], FIRST_DELAY)
 	_net_state()
+	open_power_pick()
+
+# ------------------------------------------------------------------ 1.0 character power pick
+var power_pick: Node = null
+var _power_msg_t := 0.0
+var _power_wait := 0.0
+
+func _powers() -> Node:
+	var sc := get_parent()
+	return sc.get("powers") if sc else null
+
+## Before round 1: everyone chooses a character power (skipped in practice, autotest and rejoins).
+func open_power_pick() -> void:
+	if Run.round != 0 or Run.practice or Game.autotest or Net.dedicated or Run.power != "" or power_pick != null:
+		return
+	if _powers() == null:
+		return
+	power_pick = load("res://scripts/run/power_pick.gd").new()
+	power_pick.powers = _powers()
+	get_parent().add_child(power_pick)
+
+## Host: hold the first countdown while somebody is still choosing.
+func _power_hold() -> bool:
+	if Run.round != 0 or Run.practice or Game.autotest:
+		return false
+	var pw := _powers()
+	if pw == null:
+		return false
+	var n: int = pw.waiting_count()
+	if n > 0 and Net.is_online():
+		_power_wait += get_physics_process_delta_time()
+		if _power_wait > 60.0:
+			return false   # don't let one AFK player block the run forever
+	if n > 0:
+		_power_msg_t -= get_physics_process_delta_time()
+		if _power_msg_t <= 0.0 and Net.is_online():
+			_power_msg_t = 1.0
+			var txt := "WAITING FOR %d PLAYER%s TO CHOOSE A POWER" % [n, "" if n == 1 else "S"]
+			Events.hud_message.emit(txt, 1.1)
+			_net_state("hud", {"text": txt, "dur": 1.1})
+	return n > 0
 
 func _is_client() -> bool:
 	return Net.is_online() and not Net.is_host()
@@ -124,6 +165,7 @@ func apply_net_state(d: Dictionary) -> void:
 		"breather":
 			if Run.round == 0:
 				Events.hud_message.emit("%s\nROUND %d" % [map.map_name if map else "", 1], breather_left)
+				open_power_pick()
 		"upgrade":
 			# 0.9.0: same beat as the host before the cards appear (no misclick on the last shot)
 			if not Game.autotest:
@@ -195,6 +237,8 @@ func _physics_process(delta: float) -> void:
 			_net_state("q")
 	match state:
 		"breather":
+			if _power_hold():
+				return
 			breather_left -= delta
 			if breather_left <= 0.0:
 				start_round(Run.round + 1)
@@ -253,8 +297,8 @@ func apply_round_scaling(n: int) -> void:
 	Tuning.enemy_hp_mult *= float(Run.diff("hp"))
 	Tuning.enemy_speed_mult *= float(Run.diff("speed"))
 	Tuning.enemy_damage_mult *= float(Run.diff("dmg"))
-	# co-op: tougher enemies with more players (+35% hp per extra player)
-	Tuning.enemy_hp_mult *= 1.0 + 0.35 * (Net.player_count() - 1)
+	# co-op: +25% hp per extra player (0.9: +35%; the enemy COUNT also grows +60% per extra player)
+	Tuning.enemy_hp_mult *= 1.0 + 0.25 * (Net.player_count() - 1)
 
 ## Budget-based composition from EnemyRegistry, shuffled. Entries: registry dicts.
 func compose_round(n: int) -> Array:
@@ -298,8 +342,27 @@ func compose_round(n: int) -> Array:
 		out.append(EnemyRegistry.by_id("husk"))
 	return out
 
+const TURRETS := ["sentry", "inferno_sentry"]
+
+## 1.0: how many turrets may be alive at once (they used to stack up and laser players from every side).
+func turret_cap() -> int:
+	return 1 + Net.player_count() / 2
+
+func turrets_alive() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and not e.dead and e.get("enemy_id") in TURRETS:
+			n += 1
+	return n
+
 func _spawn_next() -> void:
 	var t: Dictionary = queue.pop_front()
+	if str(t.get("id", "")) in TURRETS and turrets_alive() >= turret_cap():
+		# too many turrets up: send it to the back of the queue (or drop it if only turrets are left)
+		var others := queue.filter(func(q): return not (str(q.get("id", "")) in TURRETS))
+		if not others.is_empty():
+			queue.append(t)
+		return
 	var script: Script = load(t["path"])
 	var pos := pick_spawn_point(t["flying"])
 	if t.get("boss", false):
