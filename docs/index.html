@@ -35,7 +35,7 @@
     <img class="hero-bg" src="assets/hero.jpg" alt="">
     <div class="hero-shade"></div>
     <div class="hero-inner">
-      <p class="kicker">Free alpha · v1.2.0 · character powers + new maps</p>
+      <p class="kicker">Free alpha · v1.5.0 · 10 bosses</p>
       <h1 class="title" data-text="REDLINE">REDLINE</h1>
       <p class="tagline">A fast, bloody, style-driven arena FPS. Dash, slide, grapple and parry your way through endless rounds of demons, and do it with <em>style</em>.</p>
       <div class="hero-actions">
@@ -97,6 +97,11 @@
       <figure><img src="assets/drowned_city.jpg" alt="Drowned City map during a Hellfire Beams + Enchanting Rays event" loading="lazy"><figcaption>Drowned City: map events</figcaption></figure>
       <figure><img src="assets/frostbite.jpg" alt="Frostbite Station map: an arctic research base around a radar mound" loading="lazy"><figcaption>Frostbite Station</figcaption></figure>
       <figure><img src="assets/foundry.jpg" alt="Foundry map with raised pillar field" loading="lazy"><figcaption>Foundry: pillar field layout</figcaption></figure>
+      <figure><img src="assets/neon_district.jpg" alt="Neon District map: a night-time city grid with neon signs" loading="lazy"><figcaption>Neon District</figcaption></figure>
+      <figure><img src="assets/jungle_temple.jpg" alt="Jungle Temple map: a stepped pyramid in an overgrown courtyard" loading="lazy"><figcaption>Jungle Temple</figcaption></figure>
+      <figure><img src="assets/metro_terminal.jpg" alt="Metro Terminal map: an underground station with parked trains" loading="lazy"><figcaption>Metro Terminal</figcaption></figure>
+      <figure><img src="assets/red_canyon.jpg" alt="Red Canyon map: rock mesas, a rail bridge and mine scaffolds" loading="lazy"><figcaption>Red Canyon</figcaption></figure>
+      <figure><img src="assets/orbital_hangar.jpg" alt="Orbital Hangar map: a station hangar with a dropship and a planet window" loading="lazy"><figcaption>Orbital Hangar</figcaption></figure>
       <figure><img src="assets/enemies.jpg" alt="Summoner, Mortar and a Swarmer pack" loading="lazy"><figcaption>Summoner, Mortar, Swarmers</figcaption></figure>
       <figure class="g-wide"><img src="assets/shop.jpg" alt="The Blood Market shop screen" loading="lazy"><figcaption>The Blood Market: spend style, not money</figcaption></figure>
     </div>
@@ -134,7 +139,7 @@
   <!-- ============================================================ DOWNLOAD -->
   <section id="download" class="section download">
     <h2 class="section-title"><span>04</span>Download</h2>
-    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.2.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
+    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.5.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
     <div class="dl-grid">
       <a class="dl" id="download-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Windows.zip">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9ZM11.3 3.9 21 2.5v8.6h-9.7V3.9Zm0 16.2 9.7 1.4v-8.5h-9.7v7.1Z"/></svg>
@@ -190,7 +195,65 @@
     <div class="changelog">
 
       <details open>
-        <summary><span class="ver">v1.2.0</span><span class="date">2026-12-19</span><span class="sum">New weapon models</span><span class="badge">Latest</span></summary>
+        <summary><span class="ver">v1.5.0</span><span class="date">2026-12-19</span><span class="sum">5 new bosses (10 total)</span><span class="badge">Latest</span></summary>
+        <div class="notes">
+          <h4>5 new bosses</h4>
+          <ul>
+            <li><b>The Executioner</b>: a hooded headsman. Telegraphed dash-cleave chains, a parryable thrown axe, close-range chops and a guillotine line of blades erupting toward you.</li>
+            <li><b>The Pestilent</b>: a plague doctor. Lobs gas vials that leave poison clouds, swings a censer, vanishes in smoke and raises ghouls.</li>
+            <li><b>The Iron Colossus</b>: a huge war-mech. Triple shockwave stomps, shoulder-mortar barrages and a spinning waist-high laser you have to jump (it becomes a cross in phase 3).</li>
+            <li><b>The Devourer</b>: a burrowing worm. It dives underground where it can't be hurt, hunts you with a dust trail, erupts under you and spits acid fans.</li>
+            <li><b>The Tempest</b>: a flying storm. It circles above the arena firing parryable storm orbs, calls down lightning fields and dives straight through you.</li>
+          </ul>
+          <h4>Boss cycle</h4>
+          <ul>
+            <li>10 bosses, one every 5 rounds. The new bosses are mixed in with the old ones, so the first new one shows up on round 10. Beaten bosses still come back in later rounds.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.4.0</span><span class="date">2026-12-19</span><span class="sum">Enemies climb out of pits, individual co-op stats</span></summary>
+        <div class="notes">
+          <h4>Fixes</h4>
+          <ul>
+            <li><b>Co-op stats are individual again:</b> kills, style, score, multikills, ARSENAL streaks and lifetime kills only count your own kills. The run-over table no longer shows the same kill count for everyone.</li>
+            <li><b>Enemies no longer get stuck in sunken areas</b> (Metro track beds, dry canals, ledges): ground enemies hop up ledges of up to ~2.4 m when they walk into them, and take the direct route up when the walkway would go the long way round.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.3.0</span><span class="date">2026-12-19</span><span class="sum">10 maps, staged events, momentum movement</span></summary>
+        <div class="notes">
+          <h4>5 new maps (10 in the rotation)</h4>
+          <ul>
+            <li><b>Neon District</b> (night city grid, alleys made for wall-jumps, rooftop bridges), <b>Jungle Temple</b> (stepped pyramid, colonnades, canopy trees), <b>Metro Terminal</b> (underground station, track beds as speed lanes, parked trains), <b>Red Canyon</b> (mesas, slot canyons, a high rail bridge) and <b>Orbital Hangar</b> (dropships, catwalks, control tower, planet window).</li>
+          </ul>
+          <h4>Events in stages</h4>
+          <ul>
+            <li>Stage I (rounds 16&ndash;20): one mild event. II (21&ndash;25): one from all of them. III (26&ndash;30): two, always one harsh. IV (31+): three, and the harsh ones hit harder every stage.</li>
+            <li>New events: <b>Acid Rain</b> (stay under cover), <b>Quake</b> (jump when the ground shakes), <b>Minefield</b> (mines hurt enemies too), <b>Blackout</b> (lights out, flashlight on), <b>Elite Surge</b> (every new enemy is an elite) and <b>Frenzy</b> (everyone 30% faster).</li>
+          </ul>
+          <h4>Movement: keep and stack your speed</h4>
+          <ul>
+            <li>Running forward no longer drops you to walking speed instantly, and there's a short no-friction window after landing for bunny hops.</li>
+            <li>Dashing redirects your speed instead of resetting it, and a dash-jump keeps it too.</li>
+            <li><b>Slam storage</b>: the speed you had before a slam comes back on the slam-bounce jump (or in a slam-slide).</li>
+            <li>Slides speed up going downhill.</li>
+            <li><b>Wall jumps</b> keep all your speed along the wall, push off toward where you look, catch walls more easily and refill on grapple and slam bounce.</li>
+            <li><b>Tech chain</b>: wall jumps, slide-jumps, dash-jumps, slam bounces and grapple hops done within 1.2 s of each other stack extra speed (shown next to the speedometer). Top speed went from 45 to 75 m/s (soft cap, up to 110).</li>
+          </ul>
+          <h4>UI</h4>
+          <ul>
+            <li>Every upgrade card now has an <b>icon</b>, on the card screen and in the row above your health.</li>
+            <li>Fixed: power-up timers overlapped the character power bar.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.2.0</span><span class="date">2026-12-19</span><span class="sum">New weapon models</span></summary>
         <div class="notes">
           <ul>
             <li>All five <b>weapons remodelled</b> in Blender: rounded edges and a lot more detail (fluted revolver cylinder, vented ribs, grip inlays, cooling fins, warning stripes), the same moving parts and variant attachments, and your teammates hold the same models in co-op.</li>

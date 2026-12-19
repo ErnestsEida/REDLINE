@@ -3,7 +3,9 @@ extends Node
 ## Suite: --suite=maps3 --map=res://scripts/tests/empty_map.gd --no-rounds
 
 const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/citadel.gd",
-	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd"]
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd", "res://scripts/maps/neon_district.gd",
+	"res://scripts/maps/jungle_temple.gd", "res://scripts/maps/metro_terminal.gd", "res://scripts/maps/red_canyon.gd",
+	"res://scripts/maps/orbital_hangar.gd"]
 
 var main: Node
 var failures := 0

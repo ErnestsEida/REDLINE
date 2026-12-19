@@ -45,6 +45,27 @@ func _run() -> void:
 		await _shot("powerups")
 		get_tree().quit()
 		return
+	if "--hudshots" in OS.get_cmdline_user_args():
+		# 1.3: card icons (screen + HUD row) and the bottom-centre HUD stack (power bar, buff chips, speed)
+		for id in ["damage", "crit", "vampire", "frost", "drones", "nova", "undying", "luck", "maxhp", "arc"]:
+			Upgrades.apply(id, p)
+		Upgrades.apply("damage", p)
+		main.buffs.give("quad")
+		main.buffs.give("haste")
+		Run.power = "gigantism"
+		main.powers.charge = main.powers.cost()
+		p.velocity = Vector3(0, 0, -30)
+		p.chain = 3
+		await _wait(20)
+		await _shot("hud_icons")
+		var us: Node = load("res://scripts/run/upgrade_screen.gd").new()
+		us.offers = ["frost", "skyfury", "rev_bankshot"]
+		us.player = p
+		main.add_child(us)
+		await _wait(15)
+		await _shot("hud_cards")
+		get_tree().quit()
+		return
 	if "--weaponshots" in OS.get_cmdline_user_args():
 		# 1.1: every weapon + its second variant in hand (Blender models)
 		for id in ["shotgun", "minigun", "railcannon", "rocket"]:
@@ -91,9 +112,12 @@ func _run() -> void:
 		get_tree().quit()
 		return
 	if "--bossshots" in OS.get_cmdline_user_args():
-		for b in ["broodmother", "archon"]:
+		for b in ["executioner", "pestilent", "colossus", "devourer", "tempest"]:
 			var e: Node = main.spawn_enemy(load(EnemyRegistry.boss_by_id(b)["path"]), p.global_position - p.yaw_pivot.global_basis.z * 11.0, [])
 			e.set_physics_process(false)
+			e.look_at(Vector3(p.global_position.x, e.global_position.y, p.global_position.z), Vector3.UP)
+			if e.flying:
+				e.global_position.y += 1.5
 			await _wait(40)
 			p.look_at_point(e.global_position + Vector3.UP * 2.0)
 			await _wait(5)

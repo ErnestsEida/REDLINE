@@ -155,10 +155,24 @@ func _make_card(id: String, index: int) -> Control:
 	icon.color = col.darkened(0.3)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var abbr := _lbl(d.get("abbr", "?"), 30, Color.WHITE)
-	abbr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	abbr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon.add_child(abbr)
+	var tex := Upgrades.icon(id)
+	if tex:   # 1.3 card icons
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 4
+		tr.offset_top = 4
+		tr.offset_right = -4
+		tr.offset_bottom = -4
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.add_child(tr)
+	else:
+		var abbr := _lbl(d.get("abbr", "?"), 30, Color.WHITE)
+		abbr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		abbr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		icon.add_child(abbr)
 	v.add_child(icon)
 	var name_l := _lbl(d.get("name", id), 28, Color.WHITE)
 	v.add_child(name_l)

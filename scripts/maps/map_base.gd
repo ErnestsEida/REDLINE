@@ -874,3 +874,37 @@ func filter_spawns(points: Array[Vector3]) -> Array[Vector3]:
 		if spawn_point_ok(p):
 			out.append(p)
 	return out if not out.is_empty() else points
+
+# ------------------------------------------------------------------ 1.3 shared helpers for the big maps
+## Floor + perimeter wall + invisible containment walls / lid for a big rectangular arena.
+func shell(hx: float, hz: float, wall_h: float, floor_mat: Material, wall_mat: Material, lid_y := 55.0, with_floor := true) -> void:
+	if with_floor:
+		platform(Vector3.ZERO, Vector2(hx * 2 + 4, hz * 2 + 4), 1.0, floor_mat)
+	for s: float in [-1.0, 1.0]:
+		wall_z(s * (hx + 1.0), -hz - 2, hz + 2, wall_h, 2.0, [], wall_mat)
+		wall_x(s * (hz + 1.0), -hx, hx, wall_h, 2.0, [], wall_mat)
+		invisible_box(Vector3(s * (hx + 1.5), lid_y * 0.5, 0), Vector3(1, lid_y, hz * 2 + 6))
+		invisible_box(Vector3(0, lid_y * 0.5, s * (hz + 1.5)), Vector3(hx * 2 + 6, lid_y, 1))
+	invisible_box(Vector3(0, lid_y + 0.5, 0), Vector3(hx * 2 + 6, 1, hz * 2 + 6))
+
+## Standard rising-column layouts: zone "tall" columns become wall-jump towers in layout 3.
+var std_cols: Array[Dictionary] = []
+const STD_COL_H := 12.0
+
+func std_col(p: Vector2, zone: String, mat: Material, glow: Color, floor_y := 0.0) -> void:
+	if not area_free(p, Vector2(1.6, 1.6), floor_y + 0.05, 6.0, 0.8):
+		return
+	var idx := mover_box(Vector3(p.x, floor_y - STD_COL_H * 0.5 - 0.05, p.y), Vector3(3.0, STD_COL_H, 3.0), mat, glow)
+	std_cols.append({"idx": idx, "pos": p, "zone": zone, "y": floor_y})
+
+func std_col_targets(i: int) -> Dictionary:
+	var out := {}
+	for c in std_cols:
+		var top := -1.0
+		match i:
+			1: top = 2.2                                                          # WALLS
+			2: top = layout_rng.randf_range(0.8, 3.8) if layout_rng.randf() < 0.6 else -1.0   # SCATTER
+			3: top = 10.0 if c["zone"] == "tall" else 3.0                       # TOWERS
+		if top > 0.0:
+			out[c["idx"]] = Vector3(c["pos"].x, c["y"] + top - STD_COL_H * 0.5, c["pos"].y)
+	return out

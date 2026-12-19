@@ -183,6 +183,8 @@ func _on_hit(_e: Node, info: Dictionary) -> void:
 		add("HEADSHOT", 40.0, fresh_mult(weapon_of(src)))
 
 func _on_kill(_e: Node, info: Dictionary) -> void:
+	if not info.get("local", true):
+		return   # 1.4: a teammate's kill is not your style
 	var src: String = info.get("source", "")
 	if src != "void" and src in EnemyBase.ENEMY_SOURCES:
 		return   # enemy killed by another enemy's own attack: no style credit

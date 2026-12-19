@@ -183,7 +183,7 @@ func _ready() -> void:
 	_build_030()
 	Events.player_healed.connect(func(a): _heal_flash.color.a = minf(0.25, _heal_flash.color.a + a * 0.006))
 	Events.enemy_hit.connect(_on_enemy_hit)
-	Events.enemy_killed.connect(func(_e, _i): _kill_marker = 1.0)
+	Events.enemy_killed.connect(func(_e, i): if i.get("local", true): _kill_marker = 1.0)
 	Events.hud_message.connect(show_message)
 	Events.run_ended.connect(func(_s): _root.visible = false)
 	Events.player_revived.connect(func(): _root.visible = true)
@@ -251,11 +251,25 @@ func _rebuild_upgrades() -> void:
 		sq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := Label.new()
 		var n := Run.stacks(id)
-		l.text = d.get("abbr", "?") + ("\n" + str(n) if n > 1 else "")
-		l.add_theme_font_size_override("font_size", 10 if n > 1 else 12)
-		l.add_theme_constant_override("line_spacing", -4)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var tex := Upgrades.icon(id)
+		if tex:   # 1.3 card icons, stack count in the corner
+			var tr := TextureRect.new()
+			tr.texture = tex
+			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sq.add_child(tr)
+			l.text = str(n) if n > 1 else ""
+			l.add_theme_font_size_override("font_size", 11)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		else:
+			l.text = d.get("abbr", "?") + ("\n" + str(n) if n > 1 else "")
+			l.add_theme_font_size_override("font_size", 10 if n > 1 else 12)
+			l.add_theme_constant_override("line_spacing", -4)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
 		l.add_theme_constant_override("outline_size", 4)
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -591,8 +605,12 @@ func _process_030(delta: float, vp: Vector2) -> void:
 			sc = Color(1.0, 0.75, 0.3)
 		if spd > 35.0:
 			sc = Color(1.0, 0.35, 0.25)
+		if spd > 60.0:
+			sc = Color(0.75, 0.4, 1.0)   # 1.3: insane speed
 		_speed_label.add_theme_color_override("font_color", sc)
-		_speed_bar.size.x = 150.0 * clampf(spd / 45.0, 0.0, 1.0)
+		_speed_bar.size.x = 150.0 * clampf(spd / Tuning.max_momentum, 0.0, 1.0)
+		var ch: int = player.get("chain") if player.get("chain") != null else 0
+		_speed_unit.text = "m/s  CHAIN x%d" % ch if ch >= 2 else "m/s"
 		_speed_bar.color = sc
 		_speed_label.position = Vector2(vp.x * 0.5 - 200, vp.y - 82)
 		_speed_unit.position = Vector2(vp.x * 0.5 - 106, vp.y - 66)

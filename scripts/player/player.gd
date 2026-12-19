@@ -42,6 +42,13 @@ var _slam_bounce_power := 0.0
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _wall_jumps_left := 3
+# 1.3 momentum system
+var chain := 0                 # TECH CHAIN steps (wall jump / slide-jump / dash-jump / slam bounce / grapple)
+var _chain_t := 0.0
+var _land_t := 0.0             # landing grace (no ground friction)
+var _ground_t := 0.0           # time standing on the ground (resets the chain)
+var _slam_store := Vector3.ZERO   # horizontal speed stored when a slam starts (slam storage)
+var _dash_entry := 0.0         # horizontal speed when the dash started
 var _hard_timer := 0.0
 var _eye := EYE_STAND
 var _tilt := 0.0
@@ -113,7 +120,7 @@ func _ready() -> void:
 	_col.position.y = STAND_HEIGHT * 0.5
 	add_child(_col)
 
-	_wall_probe.radius = RADIUS + 0.4
+	_wall_probe.radius = RADIUS + 0.6   # 1.3: easier to catch a wall
 	_stand_probe.radius = RADIUS - 0.02
 	_stand_probe.height = STAND_HEIGHT - 0.05
 
@@ -210,8 +217,17 @@ func _physics_process(delta: float) -> void:
 	if on_floor:
 		_coyote = Tuning.coyote_time
 		_wall_jumps_left = Tuning.wall_jumps
+		if state != State.SLIDE:
+			_ground_t += delta
+			if _ground_t > 0.35:
+				chain = 0
 	else:
 		_coyote -= delta
+		_ground_t = 0.0
+	_land_t -= delta
+	_chain_t -= delta
+	if _chain_t <= 0.0:
+		chain = 0
 	var ui_lock := NetUi.locked()   # 1.1: choosing upgrades / power / menus: no movement input
 	if Input.is_action_just_pressed("jump") and not ui_lock:
 		_jump_buffer = Tuning.jump_buffer
@@ -246,12 +262,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		_match_state(delta, wish, on_floor)
 
+	_cap_momentum(delta)
 	if not on_floor:
 		_prev_air_vy = velocity.y
 	move_and_slide()
 
 	var now_floor := is_on_floor()
 	if now_floor and not _was_on_floor:
+		_land_t = Tuning.land_grace
 		_on_landed()
 	_was_on_floor = now_floor
 	_post_physics(delta)
@@ -277,7 +295,8 @@ func start_grapple_pull(point: Vector3, node: Node3D = null) -> void:
 	grapple_point = point
 	grapple_node = node
 	_grapple_time = 0.0
-	_grapple_speed = maxf(velocity.length() * 0.6, 14.0)
+	_grapple_speed = maxf(velocity.length() * 0.8, 14.0)
+	_wall_jumps_left = Tuning.wall_jumps   # 1.3: grappling refills wall jumps
 	_coyote = 0.0
 	_fov_kick = maxf(_fov_kick, 8.0)
 
@@ -302,19 +321,48 @@ func _process_grapple(delta: float) -> void:
 		stop_grapple_pull()
 		velocity.y = maxf(velocity.y, 0.0) + Tuning.jump_velocity * 0.9
 		Sfx.play("jump", -4.0)
+		_tech("GRAPPLE HOP")
 		return
 	if d < GRAPPLE_ARRIVE or _grapple_time > GRAPPLE_MAX_TIME:
 		var was_enemy := grapple_node != null
 		stop_grapple_pull()
 		# arriving at an enemy: stop dead-ish in front of it so you can punish; at walls keep some speed
 		if not was_enemy:
-			velocity *= 0.55
+			velocity *= 0.85   # 1.3: was 0.55
 		else:
 			velocity = velocity.normalized() * minf(velocity.length(), 12.0) + Vector3.UP * 3.0
 		return
 	_grapple_speed = minf(GRAPPLE_MAX_SPEED, _grapple_speed + GRAPPLE_ACCEL * delta)
 	velocity = to / d * _grapple_speed
 	_fov_kick = maxf(_fov_kick, 4.0 + _grapple_speed * 0.12)
+
+## 1.3 TECH CHAIN: movement tech done within chain_window of the previous one adds horizontal speed.
+func _tech(label: String) -> void:
+	chain = mini(chain + 1, Tuning.chain_max + 1) if _chain_t > 0.0 else 1
+	_chain_t = Tuning.chain_window
+	_ground_t = 0.0
+	if chain >= 2:
+		var h := Vector3(velocity.x, 0.0, velocity.z)
+		var dir := h.normalized() if h.length() > 0.5 else _flat_forward()
+		h += dir * Tuning.chain_boost * (chain - 1)
+		velocity.x = h.x
+		velocity.z = h.z
+		Events.style_event.emit("%s x%d" % [label, chain], 10.0 * chain)
+
+## 1.3: soft cap (bleeds above max_momentum) + hard cap on horizontal speed.
+func _cap_momentum(delta: float) -> void:
+	if state == State.DASH:
+		return
+	var h := Vector2(velocity.x, velocity.z)
+	var s := h.length()
+	if s <= Tuning.max_momentum:
+		return
+	var ns := minf(maxf(Tuning.max_momentum, s - Tuning.momentum_bleed * delta), Tuning.hard_momentum)
+	if state == State.SLIDE:
+		_slide_speed_cur = minf(_slide_speed_cur, ns)
+	h = h / s * ns
+	velocity.x = h.x
+	velocity.z = h.y
 
 ## Style multiplier from movement: fast and airborne kills pay more (0.3.0 speed style).
 ## 1.0 at walking speed, up to ~1.65 when very fast + airborne.
@@ -364,7 +412,16 @@ func _post_physics(delta: float) -> void:
 
 func _process_normal(delta: float, wish: Vector3, on_floor: bool) -> void:
 	var h := Vector3(velocity.x, 0.0, velocity.z)
-	if on_floor and not (_jump_buffer > 0.0 and h.length() > Tuning.walk_speed):
+	var hs := h.length()
+	if on_floor and hs > Tuning.walk_speed and (_land_t > 0.0 or _jump_buffer > 0.0):
+		pass   # 1.3: landing grace / buffered hop: no friction, momentum carries into the next jump
+	elif on_floor and hs > Tuning.walk_speed and wish != Vector3.ZERO and wish.dot(h / hs) > 0.5:
+		# 1.3: already faster than walking and still pushing forward: steer, bleed speed slowly
+		var dir := h / hs
+		var ang := dir.signed_angle_to(wish, Vector3.UP)
+		dir = dir.rotated(Vector3.UP, clampf(ang, -4.0 * delta, 4.0 * delta))
+		h = dir * move_toward(hs, Tuning.walk_speed, Tuning.run_keep_decel * delta)
+	elif on_floor:
 		h = h.move_toward(wish * Tuning.walk_speed, Tuning.ground_accel * delta)
 	elif not on_floor:
 		# Air: steer freely up to air_max_speed, never kill existing momentum.
@@ -389,6 +446,15 @@ func _process_normal(delta: float, wish: Vector3, on_floor: bool) -> void:
 			_jump_buffer = 0.0
 			_slam_bounce_timer = 0.0
 			velocity.y = _slam_bounce_power
+			# 1.3 slam storage: the horizontal speed you had before the slam comes back (toward your input)
+			var sh := _slam_store.length()
+			if sh > 1.0:
+				var d := wish if wish != Vector3.ZERO else _slam_store / sh
+				velocity.x = d.x * maxf(sh, Vector2(velocity.x, velocity.z).length())
+				velocity.z = d.z * maxf(sh, Vector2(velocity.x, velocity.z).length())
+			_slam_store = Vector3.ZERO
+			_wall_jumps_left = Tuning.wall_jumps
+			_tech("SLAM BOUNCE")
 			Sfx.play("jump", 2.0)
 			add_trauma(0.15)
 		elif on_floor or _coyote > 0.0:
@@ -407,10 +473,15 @@ func _wall_jump(n: Vector3) -> void:
 	_wall_jumps_left -= 1
 	var h := Vector3(velocity.x, 0.0, velocity.z)
 	var tangential := h - n * h.dot(n)
-	h = tangential * 0.8 + n * Tuning.wall_jump_push
-	velocity = Vector3(h.x, Tuning.wall_jump_up, h.z)
+	# 1.3: keep ALL of the speed along the wall, push off, and aim where you look (when looking away)
+	h = tangential + n * Tuning.wall_jump_push
+	var look := _flat_forward()
+	if look.dot(n) > 0.15:
+		h = look * maxf(h.length(), tangential.length() + Tuning.wall_jump_push * 0.7)
+	velocity = Vector3(h.x, maxf(velocity.y, 0.0) * 0.3 + Tuning.wall_jump_up, h.z)
 	Sfx.play("jump", -2.0, 0.15)
 	Events.style_event.emit("WALLJUMP", 0.0)
+	_tech("WALLJUMP")
 
 # --- dash
 func _start_dash(wish: Vector3) -> void:
@@ -418,6 +489,7 @@ func _start_dash(wish: Vector3) -> void:
 	if state == State.SLIDE:
 		_set_slide_collider(false)
 	stamina -= 1.0
+	_dash_entry = Vector2(velocity.x, velocity.z).length()   # 1.3: dashing redirects, never kills, speed
 	state = State.DASH
 	_dash_timer = Tuning.dash_time
 	_dash_dir = wish if wish != Vector3.ZERO else _flat_forward()
@@ -427,7 +499,7 @@ func _start_dash(wish: Vector3) -> void:
 
 func _process_dash(delta: float, on_floor: bool) -> void:
 	_dash_timer -= delta
-	var spd := Tuning.dash_distance / maxf(Tuning.dash_time, 0.01)
+	var spd := maxf(Tuning.dash_distance / maxf(Tuning.dash_time, 0.01), _dash_entry)
 	velocity = _dash_dir * spd
 	if _jump_buffer > 0.0:
 		if on_floor or _coyote > 0.0:
@@ -437,9 +509,11 @@ func _process_dash(delta: float, on_floor: bool) -> void:
 			var carry := Tuning.dash_jump_speed if stamina >= 1.0 else Tuning.walk_speed * 1.3
 			if stamina >= 1.0:
 				stamina -= 1.0
+			carry = maxf(carry, _dash_entry + 4.0)
 			velocity = _dash_dir * carry
 			velocity.y = Tuning.jump_velocity
 			Sfx.play("jump", -2.0)
+			_tech("DASH JUMP")
 			return
 		var wn := wall_normal()
 		if wn != Vector3.ZERO and _wall_jumps_left > 0:
@@ -448,7 +522,7 @@ func _process_dash(delta: float, on_floor: bool) -> void:
 			return
 	if _dash_timer <= 0.0:
 		state = State.NORMAL
-		velocity = _dash_dir * maxf(Tuning.walk_speed, Tuning.air_max_speed)
+		velocity = _dash_dir * maxf(maxf(Tuning.walk_speed, Tuning.air_max_speed), _dash_entry)
 
 # --- slide
 func _start_slide(wish: Vector3) -> void:
@@ -461,7 +535,7 @@ func _start_slide(wish: Vector3) -> void:
 	else:
 		_slide_dir = _flat_forward()
 	# momentum: entering a slide faster than slide speed keeps that speed (bleeds off slowly)
-	_slide_speed_cur = clampf(h.dot(_slide_dir), Tuning.slide_speed, Tuning.max_momentum)
+	_slide_speed_cur = clampf(h.dot(_slide_dir), Tuning.slide_speed, Tuning.hard_momentum)
 	_set_slide_collider(true)
 	_fov_kick = maxf(_fov_kick, 6.0)
 	Sfx.play("dash", -10.0, 0.2)
@@ -475,7 +549,17 @@ func _process_slide(delta: float, wish: Vector3, on_floor: bool) -> void:
 		var ang := _slide_dir.signed_angle_to(wish, Vector3.UP)
 		var step := clampf(ang, -Tuning.slide_steer * delta, Tuning.slide_steer * delta)
 		_slide_dir = _slide_dir.rotated(Vector3.UP, step).normalized()
-	_slide_speed_cur = move_toward(_slide_speed_cur, Tuning.slide_speed, Tuning.slide_decay * delta)
+	# 1.3: downhill slopes speed the slide up, flat ground bleeds back to slide speed
+	var downhill := 0.0
+	if on_floor:
+		var fn := get_floor_normal()
+		var slope := Vector3(fn.x, 0.0, fn.z)
+		if slope.length() > 0.05:
+			downhill = _slide_dir.dot(slope.normalized()) * slope.length()
+	if downhill > 0.02:
+		_slide_speed_cur = minf(_slide_speed_cur + Tuning.slide_slope_accel * downhill * delta, Tuning.hard_momentum)
+	else:
+		_slide_speed_cur = move_toward(_slide_speed_cur, Tuning.slide_speed, Tuning.slide_decay * delta)
 	velocity.x = _slide_dir.x * _slide_speed_cur
 	velocity.z = _slide_dir.z * _slide_speed_cur
 	if on_floor:
@@ -491,9 +575,10 @@ func _process_slide(delta: float, wish: Vector3, on_floor: bool) -> void:
 			return
 		_do_jump()
 		var hv := Vector2(velocity.x, velocity.z) * Tuning.slide_jump_boost
-		hv = hv.limit_length(Tuning.max_momentum)
+		hv = hv.limit_length(Tuning.hard_momentum)
 		velocity.x = hv.x
 		velocity.z = hv.y
+		_tech("SLIDE JUMP")
 	elif not on_floor and _coyote <= 0.0 and _can_stand():
 		# slid off a ledge: keep momentum, stand up
 		_end_slide()
@@ -521,6 +606,7 @@ func _can_stand() -> bool:
 func _start_slam() -> void:
 	stop_grapple_pull()
 	state = State.SLAM
+	_slam_store = Vector3(velocity.x, 0.0, velocity.z)   # 1.3 slam storage
 	_slam_time = 0.0
 	_slam_start_y = global_position.y
 	Sfx.play("dash", -6.0, 0.05)
@@ -557,6 +643,8 @@ func _on_landed() -> void:
 			_slam_shockwave()
 		velocity = Vector3.ZERO
 		if Input.is_action_pressed("slide"):
+			velocity = _slam_store   # 1.3: slam-slide keeps the speed you slammed with
+			_slam_store = Vector3.ZERO
 			_start_slide(_wish_dir())
 	elif Input.is_action_pressed("slide") and state == State.NORMAL:
 		# landing while holding slide flows straight into a slide, keeping momentum

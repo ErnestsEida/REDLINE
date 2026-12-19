@@ -197,7 +197,7 @@ func _near_prop(p: Vector3, r: float) -> bool:
 # ------------------------------------------------------------------ HUD
 func _update_hud() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	_chips.position = Vector2(vp.x * 0.5 - _chips.size.x * 0.5, vp.y - 150)
+	_chips.position = Vector2(vp.x * 0.5 - _chips.size.x * 0.5, vp.y - 196)   # 1.3: above the character power bar
 	var sig := ""
 	for k in timers:
 		sig += "%s%d|" % [k, int(ceil(timers[k] * 4.0))]

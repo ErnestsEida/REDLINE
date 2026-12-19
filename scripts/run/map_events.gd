@@ -7,19 +7,35 @@ class_name MapEvents
 ##   HELLFIRE BEAMS   red sky-lasers sweep across the arena (burn players and enemies)
 ##   BLOOD MOON       red sky, enemies 20% faster, kills heal double
 ##   LOW GRAVITY      gravity 55%: huge jumps, long air time
+## 1.3 new: ACID RAIN (out in the open = damage), QUAKE (telegraphed ground shockwaves: be airborne),
+##   MINEFIELD (blinking mines, anyone sets them off), BLACKOUT (dark arena, flashlight), ELITE SURGE (every
+##   new enemy is an elite), FRENZY (players AND enemies 30% faster).
+## 1.3 STAGES: I r16-20 one mild event, II r21-25 one from everything, III r26-30 two (one harsh),
+##   IV r31+ three (one harsh). Harsh events get stronger with the stage (intensity = stage).
 ## The pick is seeded from (run seed, round, map, loop): every co-op peer rolls the same events.
 ## Each peer applies damage to its OWN player; damage to enemies is applied by the host only.
 ## Events end when the round is cleared.
 
 const FIRST_ROUND := 16
 const DOUBLE_ROUND := 26
-const ALL := ["rockfall", "rays", "hellfire", "blood_moon", "low_gravity"]
+const TRIPLE_ROUND := 31
+const MILD := ["rays", "blood_moon", "low_gravity", "frenzy", "blackout"]
+const HARSH := ["rockfall", "hellfire", "acid_rain", "quake", "minefield", "elite_surge"]
+const ALL := ["rockfall", "rays", "hellfire", "blood_moon", "low_gravity", "acid_rain", "quake", "minefield",
+	"blackout", "elite_surge", "frenzy"]
+const STAGE_NAMES := ["", "I", "II", "III", "IV"]
 const INFO := {
 	"rockfall": ["ROCKFALL", "WATCH FOR THE RED RINGS", Color(1.0, 0.55, 0.25)],
 	"rays": ["ENCHANTING RAYS", "STAND IN THE LIGHT: 1.5x DAMAGE + REGEN", Color(1.0, 0.85, 0.35)],
 	"hellfire": ["HELLFIRE BEAMS", "DODGE THE SKY LASERS", Color(1.0, 0.2, 0.15)],
 	"blood_moon": ["BLOOD MOON", "ENEMIES FASTER, KILLS HEAL DOUBLE", Color(0.9, 0.1, 0.12)],
 	"low_gravity": ["LOW GRAVITY", "JUMP HIGHER, FALL SLOWER", Color(0.55, 0.8, 1.0)],
+	"acid_rain": ["ACID RAIN", "STAY UNDER COVER", Color(0.55, 1.0, 0.3)],
+	"quake": ["QUAKE", "JUMP WHEN THE GROUND SHAKES", Color(0.85, 0.6, 0.35)],
+	"minefield": ["MINEFIELD", "WATCH YOUR STEP (THEY HURT ENEMIES TOO)", Color(1.0, 0.3, 0.2)],
+	"blackout": ["BLACKOUT", "THE LIGHTS ARE OUT", Color(0.6, 0.6, 0.8)],
+	"elite_surge": ["ELITE SURGE", "EVERY NEW ENEMY IS AN ELITE", Color(1.0, 0.75, 0.2)],
+	"frenzy": ["FRENZY", "EVERYONE MOVES 30% FASTER", Color(1.0, 0.45, 0.7)],
 }
 
 var map: Node = null
@@ -34,6 +50,13 @@ var _ray_heal_t := 0.0
 var _saved := {}
 var _label: Label
 var _rock_mat: StandardMaterial3D
+var level := 1                          # 1.3: stage = intensity of harsh events
+var _acid_t := 0.0
+var _rain: CPUParticles3D
+var _quake_t := 0.0
+var _quake_warned := false
+var _mines: Array[Dictionary] = []      # {pos, node, mat}
+var _flashlight: SpotLight3D
 
 func _ready() -> void:
 	Events.round_started.connect(_on_round_started)
@@ -54,15 +77,33 @@ func _ready() -> void:
 	cl.add_child(_label)
 	_rock_mat = Mk.mat(Color(0.35, 0.28, 0.25))
 
+static func stage_for_round(n: int) -> int:
+	if n < FIRST_ROUND:
+		return 0
+	if n < 21:
+		return 1
+	if n < DOUBLE_ROUND:
+		return 2
+	if n < TRIPLE_ROUND:
+		return 3
+	return 4
+
 static func events_for_round(n: int) -> Array[String]:
 	var out: Array[String] = []
-	if n < FIRST_ROUND:
+	var st := stage_for_round(n)
+	if st == 0:
 		return out
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([Run.seed_value, "map_event", n, Run.map_index, Run.loop]) & 0x7fffffff
 	var pool: Array = ALL.duplicate()
-	var count := 2 if n >= DOUBLE_ROUND else 1
-	for i in count:
+	if st == 1:
+		pool = MILD.duplicate()
+	elif st >= 3:
+		var h: String = HARSH[r.randi_range(0, HARSH.size() - 1)]   # later stages always bring a harsh one
+		out.append(h)
+		pool.erase(h)
+	var count: int = [0, 1, 1, 2, 3][st]
+	while out.size() < count and not pool.is_empty():
 		var k := r.randi_range(0, pool.size() - 1)
 		out.append(pool[k])
 		pool.remove_at(k)
@@ -74,6 +115,7 @@ func _on_round_started(n: int) -> void:
 	if evs.is_empty():
 		return
 	rng.seed = hash([Run.seed_value, "map_event_fx", n, Run.map_index, Run.loop]) & 0x7fffffff
+	level = maxi(1, stage_for_round(n))
 	for e in evs:
 		start(e)
 	# announce after the "ROUND N" banner
@@ -82,7 +124,7 @@ func _on_round_started(n: int) -> void:
 		names.append(INFO[e][0])
 	get_tree().create_timer(1.6, false).timeout.connect(func():
 		if not active.is_empty():
-			Events.hud_message.emit("EVENT: " + " + ".join(names), 2.5)
+			Events.hud_message.emit("EVENT STAGE %s\n%s" % [STAGE_NAMES[level], " + ".join(names)], 2.5)
 			Sfx.play("boss_spawn" if Sfx.has_sound("boss_spawn") else "round_start", -6.0))
 
 func start(e: String) -> void:
@@ -95,7 +137,7 @@ func start(e: String) -> void:
 			for i in 2:
 				_add_beam("rays", 3.5, 0.06 + 0.02 * i, Color(1.0, 0.85, 0.35, 0.22))
 		"hellfire":
-			for i in 3:
+			for i in 3 + (1 if level >= 3 else 0) + (1 if level >= 4 else 0):
 				_add_beam("hellfire", 1.6, 0.11 + 0.03 * i, Color(1.0, 0.15, 0.1, 0.35))
 		"blood_moon":
 			_saved["enemy_speed_mult"] = Tuning.enemy_speed_mult
@@ -106,6 +148,22 @@ func start(e: String) -> void:
 		"low_gravity":
 			_saved["gravity"] = Tuning.gravity
 			Tuning.gravity *= 0.55
+		"frenzy":
+			for k in ["enemy_speed_mult", "walk_speed", "air_max_speed"]:
+				_saved["fz_" + k] = Tuning.get(k)
+				Tuning.set(k, Tuning.get(k) * 1.3)
+		"elite_surge":
+			Run.event_elite_surge = true
+		"acid_rain":
+			_acid_t = 1.5
+			_start_rain()
+		"quake":
+			_quake_t = _quake_interval()
+			_quake_warned = false
+		"minefield":
+			_place_mines(8 + 4 * level)
+		"blackout":
+			_blackout(true)
 	_update_label()
 
 func stop_all() -> void:
@@ -115,6 +173,19 @@ func stop_all() -> void:
 		_tint(false)
 	if "low_gravity" in active:
 		Tuning.gravity = _saved.get("gravity", Tuning.gravity)
+	if "frenzy" in active:
+		for k in ["enemy_speed_mult", "walk_speed", "air_max_speed"]:
+			Tuning.set(k, _saved.get("fz_" + k, Tuning.get(k)))
+	if "blackout" in active:
+		_blackout(false)
+	Run.event_elite_surge = false
+	if _rain and is_instance_valid(_rain):
+		_rain.queue_free()
+	_rain = null
+	for m in _mines:
+		if is_instance_valid(m["node"]):
+			m["node"].queue_free()
+	_mines.clear()
 	_set_ray_buff(false)
 	for b in _beams:
 		if is_instance_valid(b["node"]):
@@ -138,7 +209,7 @@ func _update_label() -> void:
 	var parts: Array[String] = []
 	for e in active:
 		parts.append(INFO[e][0])
-	_label.text = ("EVENT: " + "  +  ".join(parts)) if not parts.is_empty() else ""
+	_label.text = ("EVENT %s: " % STAGE_NAMES[clampi(level, 0, 4)] + "  +  ".join(parts)) if not parts.is_empty() else ""
 	if not active.is_empty():
 		_label.add_theme_color_override("font_color", INFO[active[0]][2])
 
@@ -183,11 +254,17 @@ func _physics_process(delta: float) -> void:
 		_tick_rocks(delta)
 	if not _beams.is_empty():
 		_tick_beams(delta)
+	if "acid_rain" in active:
+		_tick_acid(delta)
+	if "quake" in active:
+		_tick_quake(delta)
+	if not _mines.is_empty():
+		_tick_mines(delta)
 
 func _tick_rocks(delta: float) -> void:
 	_rock_t -= delta
 	if _rock_t <= 0.0:
-		_rock_t = rng.randf_range(0.35, 0.8)
+		_rock_t = rng.randf_range(0.35, 0.8) / (1.0 + 0.3 * (level - 1))
 		var ps := _players()
 		var b := _bounds()
 		var xz: Vector2
@@ -339,3 +416,159 @@ func _tint(on: bool) -> void:
 				c.light_color = Color(1.0, 0.3, 0.25)
 			else:
 				c.light_color = _saved.get("sun", c.light_color)
+
+# ------------------------------------------------------------------ 1.3 acid rain
+func _start_rain() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_rain = CPUParticles3D.new()
+	_rain.amount = 260
+	_rain.lifetime = 0.9
+	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_rain.emission_box_extents = Vector3(14, 0.5, 14)
+	_rain.position = Vector3(0, 10, 0)
+	_rain.direction = Vector3.DOWN
+	_rain.spread = 4.0
+	_rain.gravity = Vector3(0, -30, 0)
+	_rain.initial_velocity_min = 18.0
+	_rain.initial_velocity_max = 24.0
+	_rain.mesh = Mk.box_mesh(Vector3(0.03, 0.6, 0.03))
+	var m := Mk.mat(Color(0.5, 1.0, 0.3), 1.5, true)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color.a = 0.45
+	_rain.material_override = m
+	_rain.local_coords = false
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cam.add_child(_rain)
+
+## Is this point under a roof? (ray straight up)
+func _covered(pos: Vector3) -> bool:
+	var space := get_viewport().get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos, pos + Vector3.UP * 60.0, Mk.LAYER_WORLD)
+	return not space.intersect_ray(q).is_empty()
+
+func _tick_acid(delta: float) -> void:
+	if _rain and is_instance_valid(_rain):
+		_rain.global_rotation = Vector3.ZERO
+	_acid_t -= delta
+	if _acid_t > 0.0:
+		return
+	_acid_t = 0.5
+	var lp := _local_player()
+	if lp and not lp.dead and not _covered(lp.global_position + Vector3.UP * 1.7):
+		lp.take_damage(1.5 + 0.75 * level, lp.global_position + Vector3.UP * 3.0, "event")
+		Events.hud_message.emit("ACID RAIN - TAKE COVER", 0.6)
+
+# ------------------------------------------------------------------ 1.3 quake
+func _quake_interval() -> float:
+	return maxf(4.5, 9.0 - level) + rng.randf_range(0.0, 2.0)
+
+func _tick_quake(delta: float) -> void:
+	_quake_t -= delta
+	var lp := _local_player()
+	if not _quake_warned and _quake_t <= 1.3:
+		_quake_warned = true
+		Events.hud_message.emit("QUAKE!  JUMP!", 1.2)
+		Sfx.play("boss_spawn" if Sfx.has_sound("boss_spawn") else "slam", -4.0, 0.0, 0.6)
+		if lp:
+			lp.add_trauma(0.35)
+	if _quake_t > 0.0:
+		return
+	_quake_t = _quake_interval()
+	_quake_warned = false
+	if lp:
+		lp.add_trauma(0.8)
+		Powers.fx_shock(lp.global_position, Color(0.85, 0.6, 0.35), 18.0)
+		if not lp.dead and lp.is_on_floor():
+			lp.take_damage(10.0 + 4.0 * level, lp.global_position + Vector3.DOWN, "event")
+			lp.add_impulse(Vector3.UP * 9.0)
+	Sfx.play("slam" if Sfx.has_sound("slam") else "explosion", 2.0)
+	if Net.is_authority():
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if is_instance_valid(e) and not e.dead and not e.get("flying") and e.is_on_floor():
+				e.knockback(Vector3.UP * 7.0)
+				e.take_damage({"amount": 12.0 * level, "point": e.global_position, "dir": Vector3.UP, "source": "event", "stagger": true})
+
+# ------------------------------------------------------------------ 1.3 minefield
+func _place_mines(n: int) -> void:
+	var b := _bounds()
+	var scene := get_tree().current_scene
+	var tries := 0
+	while _mines.size() < n and tries < n * 6:
+		tries += 1
+		var xz := Vector2(rng.randf_range(b.position.x + 4, b.end.x - 4), rng.randf_range(b.position.z + 4, b.end.z - 4))
+		var g = _ground_at(xz, b.end.y - 1.0)
+		if g == null:
+			continue
+		var m := Mk.mat(Color(1.0, 0.15, 0.1), 3.0, true)
+		var node := Mk.cylinder(0.45, 0.14, Mk.mat(Color(0.18, 0.18, 0.2)), g + Vector3.UP * 0.07)
+		var dot := Mk.sphere(0.12, m, Vector3.UP * 0.1)
+		node.add_child(dot)
+		scene.add_child(node)
+		_mines.append({"pos": g, "node": node, "mat": m, "ph": rng.randf() * TAU})
+
+func _tick_mines(_delta: float) -> void:
+	var blink := 0.5 + 0.5 * sin(_t * 8.0)
+	var lp := _local_player()
+	for i in range(_mines.size() - 1, -1, -1):
+		var mn: Dictionary = _mines[i]
+		var pos: Vector3 = mn["pos"]
+		mn["mat"].emission_energy_multiplier = 0.5 + 4.0 * blink
+		var hit := false
+		for pl in Game.players:
+			if is_instance_valid(pl) and not pl.dead and pl.global_position.distance_to(pos) < 1.4:
+				hit = true
+		if not hit:
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if is_instance_valid(e) and not e.dead and e.global_position.distance_to(pos) < 1.4:
+					hit = true
+					break
+		if not hit:
+			continue
+		Explosion.visual(pos + Vector3.UP * 0.4, 4.0, Color(1.0, 0.45, 0.15))
+		Sfx.play_at("explosion", pos, 0.0)
+		if lp and not lp.dead and lp.global_position.distance_to(pos) < 4.0:
+			lp.take_damage(18.0 + 6.0 * level, pos, "event")
+			lp.add_impulse((lp.global_position - pos).normalized() * 9.0 + Vector3.UP * 9.0)
+		_hurt_enemies(pos, 4.5, 30.0 + 15.0 * level)
+		if is_instance_valid(mn["node"]):
+			mn["node"].queue_free()
+		_mines.remove_at(i)
+
+# ------------------------------------------------------------------ 1.3 blackout
+func _blackout(on: bool) -> void:
+	if map == null:
+		return
+	for c in map.get_children():
+		if c is WorldEnvironment and c.environment:
+			var env: Environment = c.environment
+			if on:
+				_saved["bo_amb"] = env.ambient_light_energy
+				_saved["bo_fog"] = env.fog_light_color
+				_saved["bo_bg"] = env.background_energy_multiplier
+				env.ambient_light_energy *= 0.2
+				env.fog_light_color = Color(0.02, 0.02, 0.04)
+				env.background_energy_multiplier = 0.15
+			else:
+				env.ambient_light_energy = _saved.get("bo_amb", env.ambient_light_energy)
+				env.fog_light_color = _saved.get("bo_fog", env.fog_light_color)
+				env.background_energy_multiplier = _saved.get("bo_bg", env.background_energy_multiplier)
+		elif c is DirectionalLight3D:
+			if on:
+				_saved["bo_sun"] = c.light_energy
+				c.light_energy = 0.08
+			else:
+				c.light_energy = _saved.get("bo_sun", c.light_energy)
+	var cam := get_viewport().get_camera_3d()
+	if on and cam:
+		_flashlight = SpotLight3D.new()
+		_flashlight.spot_range = 40.0
+		_flashlight.spot_angle = 28.0
+		_flashlight.light_energy = 6.0
+		_flashlight.light_color = Color(1.0, 0.95, 0.85)
+		_flashlight.shadow_enabled = false
+		cam.add_child(_flashlight)
+	elif not on and _flashlight and is_instance_valid(_flashlight):
+		_flashlight.queue_free()
+		_flashlight = null

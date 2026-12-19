@@ -29,7 +29,7 @@ func _spawn(pos: Vector3) -> Node:
 func run() -> int:
 	# ---------------- map rotation
 	var maps := Run.map_paths()
-	_check("5 maps available", maps.size() == 5, str(maps.size()))
+	_check("10 maps available (1.3)", maps.size() == 10, str(maps.size()))
 	var seed0 := Run.seed_value
 	var orders := {}
 	var all_ok := true
@@ -64,10 +64,24 @@ func run() -> int:
 	_check("two different events from round 26", e26.size() == 2 and e26[0] != e26[1], str(e26))
 	_check("event roll deterministic", MapEvents.events_for_round(20) == MapEvents.events_for_round(20))
 	var seen := {}
-	for n in range(16, 60):
+	for n in range(16, 120):
 		for e in MapEvents.events_for_round(n):
 			seen[e] = true
-	_check("all 5 events show up over rounds 16-59", seen.size() == 5, str(seen.keys()))
+	_check("all %d events show up over rounds 16-119" % MapEvents.ALL.size(), seen.size() == MapEvents.ALL.size(), str(seen.keys()))
+	# 1.3 stages
+	var mild_ok := true
+	for n in range(16, 21):
+		for e in MapEvents.events_for_round(n):
+			mild_ok = mild_ok and e in MapEvents.MILD
+	_check("stage I (16-20) only rolls mild events", mild_ok)
+	_check("stages: 16=I 21=II 26=III 31=IV", MapEvents.stage_for_round(16) == 1 and MapEvents.stage_for_round(21) == 2
+		and MapEvents.stage_for_round(26) == 3 and MapEvents.stage_for_round(31) == 4)
+	var e31 := MapEvents.events_for_round(31)
+	var harsh_ok := e31.size() == 3
+	var has_harsh := false
+	for e in e31:
+		has_harsh = has_harsh or e in MapEvents.HARSH
+	_check("stage IV: three events incl. a harsh one", harsh_ok and has_harsh, str(e31))
 
 	var me: MapEvents = main.map_events
 	_check("main has a MapEvents node", me != null)
@@ -135,6 +149,42 @@ func run() -> int:
 	Events.round_started.emit(26)
 	_check("round 26 start: two events", me.active.size() == 2, str(me.active))
 	Events.round_cleared.emit(26)
+
+	# ---------------- 1.3 new events
+	me.level = 2
+	var ws := Tuning.walk_speed
+	var es := Tuning.enemy_speed_mult
+	me.start("frenzy")
+	_check("FRENZY: players and enemies faster", Tuning.walk_speed > ws * 1.2 and Tuning.enemy_speed_mult > es * 1.2)
+	me.start("elite_surge")
+	var all_elite := true
+	for i in 20:
+		all_elite = all_elite and not Elites.roll(16, 0).is_empty()
+	_check("ELITE SURGE: every roll is an elite", all_elite)
+	me.start("minefield")
+	_check("MINEFIELD: mines placed", me._mines.size() >= 8, str(me._mines.size()))
+	me.start("blackout")
+	_check("BLACKOUT: flashlight on", me._flashlight != null)
+	me.stop_all()
+	_check("stop restores speed + elites + removes mines/flashlight", Tuning.walk_speed == ws and Tuning.enemy_speed_mult == es
+		and not Run.event_elite_surge and me._mines.is_empty() and me._flashlight == null)
+	# acid rain: out in the open hurts
+	Game.god_mode = false
+	p.global_position = Vector3(-20, 0.1, 25)
+	p.hp = Tuning.max_hp
+	await get_tree().create_timer(0.2).timeout
+	var open_sky: bool = not me._covered(p.global_position + Vector3.UP * 1.7)
+	me.start("acid_rain")
+	await get_tree().create_timer(2.3).timeout
+	_check("ACID RAIN hurts a player out in the open", (not open_sky) or p.hp < Tuning.max_hp, "open %s hp %.0f" % [open_sky, p.hp])
+	me.stop_all()
+	# quake: grounded player gets hit
+	p.hp = Tuning.max_hp
+	me.start("quake")
+	me._quake_t = 0.05
+	await get_tree().create_timer(0.3).timeout
+	_check("QUAKE hits a grounded player", p.hp < Tuning.max_hp, "%.0f" % p.hp)
+	me.stop_all()
 	Game.god_mode = true
 	print("==== EVENTS: %d checks, %d failed ====" % [checks, failures])
 	return failures

@@ -323,6 +323,7 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor() and velocity.y < 0.0:
 			velocity.y = -1.0
 		_slide_scaled(step_k)
+		_climb_assist(move, raw_delta)
 
 	# face the player (smoothly)
 	var flat := Vector3(to_p.x, 0.0, to_p.z)
@@ -344,6 +345,45 @@ const LOD_FAR := 32.0
 var _far := false
 var _lod_flip := false
 var _lod_acc := 0.0
+
+# ------------------------------------------------------------------ 1.4 climb assist
+var _climb_stuck := 0.0
+var _shortcut := false
+var _climb_cool := 0.0
+var _last_xz := Vector2.INF
+const CLIMB_HEIGHT := 2.8   # ledges up to ~2.4 m (track beds, channels, ramp sides, crates)
+
+## Ground enemies that keep walking into a ledge / wall (a sunken track bed, a ramp's side, a crate) hop
+## up and over instead of being stuck until someone kills them.
+func _climb_assist(move: Vector3, delta: float) -> void:
+	_climb_cool -= delta
+	var xz := Vector2(global_position.x, global_position.z)
+	var want := Vector2(move.x, move.z).length()
+	if _last_xz == Vector2.INF or not is_on_floor() or want < 1.0:
+		_last_xz = xz
+		_climb_stuck = maxf(0.0, _climb_stuck - delta)
+		return
+	var moved := xz.distance_to(_last_xz)
+	_last_xz = xz
+	var blocked := false
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var n := col.get_normal()
+		var other := col.get_collider()
+		if absf(n.y) < 0.5 and not (other is Node and (other as Node).is_in_group("enemy")) \
+				and Vector2(n.x, n.z).dot(Vector2(move.x, move.z).normalized()) < -0.3:
+			blocked = true
+	if blocked and moved < want * delta * 0.35:
+		_climb_stuck += delta
+	else:
+		_climb_stuck = maxf(0.0, _climb_stuck - delta * 2.0)
+	if _climb_stuck > 0.3 and _climb_cool <= 0.0:
+		_climb_stuck = 0.0
+		_climb_cool = 0.9
+		velocity.y = sqrt(2.0 * Tuning.gravity * CLIMB_HEIGHT)
+		var f := Vector3(move.x, 0.0, move.z).normalized()
+		_knock.x += f.x * 3.5
+		_knock.z += f.z * 3.5
 
 ## move_and_slide that covers `k` physics ticks (k = 2 for LOD-skipped enemies).
 func _slide_scaled(k: float) -> void:
@@ -406,10 +446,23 @@ func _nav_dir_to(target: Vector3, delta: float) -> Vector3:
 	if _repath <= 0.0:
 		_repath = 0.2
 		nav.target_position = target
+		_shortcut = false
+		# 1.4: target just above a ledge (track bed, channel) but the walkway goes the long way round ->
+		# walk straight at the wall and let _climb_assist hop it.
+		var rise := target.y - global_position.y
+		if not flying and rise > 0.4 and rise < CLIMB_HEIGHT:
+			var straight := Vector2(target.x - global_position.x, target.z - global_position.z).length()
+			var path := nav.get_current_navigation_path()
+			var plen := 0.0
+			var prev := global_position
+			for q in path:
+				plen += prev.distance_to(q)
+				prev = q
+			_shortcut = straight < 30.0 and (path.is_empty() or plen > straight * 1.8 + 6.0)
 	var next := nav.get_next_path_position()
 	var d := next - global_position
 	d.y = 0.0
-	if d.length() < 0.2 or nav.is_navigation_finished():
+	if _shortcut or d.length() < 0.2 or nav.is_navigation_finished():
 		d = target - global_position
 		d.y = 0.0
 	var dir := d.normalized() if d.length() > 0.01 else Vector3.ZERO

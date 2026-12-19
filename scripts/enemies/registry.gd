@@ -51,12 +51,17 @@ static func script_of(id: String) -> Script:
 	return load(t["path"]) if not t.is_empty() and ResourceLoader.exists(t["path"]) else null
 
 ## Bosses: one spawns on every 5th round (with that round's normal wave), cycling through the list.
-const BOSSES := [
+const BOSSES := [   # 1.5.0: 10 bosses, the new ones interleaved so they show up early
 	{"id": "mirror", "path": "res://scripts/enemies/bosses/mirror.gd", "name": "THE MIRROR"},
+	{"id": "executioner", "path": "res://scripts/enemies/bosses/executioner.gd", "name": "THE EXECUTIONER"},
 	{"id": "brute_king", "path": "res://scripts/enemies/bosses/brute_king.gd", "name": "THE BRUTE KING"},
+	{"id": "pestilent", "path": "res://scripts/enemies/bosses/pestilent.gd", "name": "THE PESTILENT"},
 	{"id": "high_priest", "path": "res://scripts/enemies/bosses/high_priest.gd", "name": "THE HIGH PRIEST"},
+	{"id": "colossus", "path": "res://scripts/enemies/bosses/colossus.gd", "name": "THE IRON COLOSSUS"},
 	{"id": "broodmother", "path": "res://scripts/enemies/bosses/broodmother.gd", "name": "THE BROODMOTHER"},
+	{"id": "devourer", "path": "res://scripts/enemies/bosses/devourer.gd", "name": "THE DEVOURER"},
 	{"id": "archon", "path": "res://scripts/enemies/bosses/archon.gd", "name": "THE ARCHON"},
+	{"id": "tempest", "path": "res://scripts/enemies/bosses/tempest.gd", "name": "THE TEMPEST"},
 ]
 
 static func boss_by_id(id: String) -> Dictionary:

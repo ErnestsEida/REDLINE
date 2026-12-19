@@ -50,6 +50,12 @@ func _on_kill(e: Node, info: Dictionary) -> void:
 		return
 	if Sfx.has_sound("blood_splat"):
 		Sfx.play_at("blood_splat", e.global_position + Vector3.UP, -4.0)
+	var d0: Node = _director()
+	if not info.get("local", true):
+		# 1.4: a teammate's kill: no multikill credit for you (the last-kill slow-mo still plays)
+		if d0 != null and d0.state == "fighting" and d0.remaining() == 0:
+			_slowmo(LAST_KILL_SLOWMO)
+		return
 	# multi-kill: kills landing within MULTI_WINDOW of each other
 	if _t - _multi_t <= MULTI_WINDOW:
 		_multi_pending += 1

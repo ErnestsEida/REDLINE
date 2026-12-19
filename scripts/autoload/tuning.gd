@@ -33,7 +33,15 @@ var slam_damage_max := 1.5
 var slam_damage_cooldown := 1.2
 var slide_decay := 5.0         # m/s per second that extra entry speed bleeds off while sliding
 var slide_jump_boost := 1.1    # horizontal multiplier on slide-jump
-var max_momentum := 45.0       # cap for chained slide/dash momentum
+var max_momentum := 75.0       # 1.3: SOFT cap for chained momentum (above it speed bleeds off)
+var hard_momentum := 110.0     # 1.3: absolute horizontal speed cap
+var momentum_bleed := 12.0     # 1.3: m/s per second lost above the soft cap
+var run_keep_decel := 14.0     # 1.3: ground decel when already faster than walking and still pushing forward
+var land_grace := 0.12         # 1.3: no ground friction right after landing (easy bunny hops)
+var chain_window := 1.2        # 1.3: seconds between movement tech to keep the TECH CHAIN going
+var chain_boost := 2.5         # 1.3: +m/s per chain step (x chain, up to chain_max steps)
+var chain_max := 4
+var slide_slope_accel := 22.0  # 1.3: downhill slides speed up
 var slam_jump_base := 14.0
 var slam_jump_per_sec := 16.0 # extra bounce per second of slam fall
 var slam_jump_max := 32.0
@@ -41,8 +49,8 @@ var slam_bounce_window := 0.2
 
 # Walls
 var wall_jumps := 3
-var wall_jump_push := 13.0
-var wall_jump_up := 12.0
+var wall_jump_push := 11.0
+var wall_jump_up := 12.5
 var wall_slide_speed := 4.0
 
 # Health

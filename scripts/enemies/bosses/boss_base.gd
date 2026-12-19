@@ -241,6 +241,87 @@ func ground_marker(pos: Vector3, radius: float, time: float, color := Color(1.0,
 	tw.tween_callback(root.queue_free)
 	return root
 
+## 1.5: flat line telegraph from `a` to `b` (on the ground), fills over `time`, then frees itself.
+func line_marker(a: Vector3, b: Vector3, width: float, time: float, color := Color(1.0, 0.15, 0.05)) -> void:
+	EnemyNet.event(self, "_net_line_marker", [a, b, width, time, color])
+	_net_line_marker(a, b, width, time, color)
+
+func _net_line_marker(a: Vector3, b: Vector3, width: float, time: float, color: Color) -> void:
+	var d := b - a
+	d.y = 0.0
+	if d.length() < 0.1:
+		return
+	var root := Node3D.new()
+	get_tree().current_scene.add_child(root)
+	root.global_position = Vector3(a.x, a.y + 0.07, a.z)
+	root.look_at(root.global_position + d, Vector3.UP)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(color.r, color.g, color.b, 0.3)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var edge := Mk.box(Vector3(width, 0.02, d.length()), m, Vector3(0, 0, -d.length() * 0.5))
+	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(edge)
+	var m2 := m.duplicate()
+	m2.albedo_color = Color(color.r, color.g, color.b, 0.6)
+	var fill := Mk.box(Vector3(width, 0.03, d.length()), m2, Vector3(0, 0, -d.length() * 0.5))
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fill.scale = Vector3(0.05, 1, 1)
+	root.add_child(fill)
+	var tw := root.create_tween()
+	tw.tween_property(fill, "scale", Vector3.ONE, time)
+	tw.tween_callback(root.queue_free)
+
+## 1.5: delayed ground strikes (host): [pos, time_left, radius, damage, kind]. Subclasses implement _strike(s).
+var strikes: Array = []
+
+func queue_strike(pos: Vector3, delay: float, radius: float, damage: float, kind := "", color := Color(1.0, 0.2, 0.05)) -> void:
+	var g := Vector3(pos.x, ground_y(pos), pos.z)
+	ground_marker(g, radius, delay, color)
+	strikes.append([g, delay, radius, damage, kind])
+
+func tick_strikes(delta: float) -> void:
+	for i in range(strikes.size() - 1, -1, -1):
+		strikes[i][1] -= delta
+		if strikes[i][1] <= 0.0:
+			var s: Array = strikes[i]
+			strikes.remove_at(i)
+			_strike(s)
+
+## Default strike: blast that hurts players inside the ring.
+func _strike(s: Array) -> void:
+	hurt_in_radius(s[0], s[2], s[3], 5.0)
+
+## Hurts every player within `radius` (horizontally) of `pos` and up to `up` m above it. Returns how many.
+func hurt_in_radius(pos: Vector3, radius: float, damage: float, up := 3.0, launch := Vector3.ZERO) -> int:
+	var n := 0
+	for pl in EnemyNet.players_alive():
+		var d: Vector3 = pl.global_position - pos
+		if Vector2(d.x, d.z).length() < radius and d.y < up and d.y > -2.0:
+			EnemyNet.hurt(self, pl, damage, enemy_id)
+			if launch != Vector3.ZERO:
+				pl.add_impulse(launch)
+			n += 1
+	return n
+
+## Spawn point at distance [lo, hi] from the target player (or the current position).
+func spot_near_player(lo: float, hi: float) -> Vector3:
+	var pts: Array = Game.map.get_spawn_points() if Game.map != null and Game.map.has_method("get_spawn_points") else []
+	var best := global_position
+	var best_score := -1.0
+	for p in pts:
+		if player == null:
+			break
+		var d: float = p.distance_to(player.global_position)
+		if d < lo or d > hi or absf(p.y - player.global_position.y) > 4.0:
+			continue
+		var sc := randf()
+		if sc > best_score:
+			best_score = sc
+			best = p
+	return best
+
 # ---------------------------------------------------------------- LAN co-op (0.4.0)
 func snd(kind: String, volume_db := 0.0, fallback := "") -> void:
 	EnemyNet.snd(self, kind, volume_db, fallback)

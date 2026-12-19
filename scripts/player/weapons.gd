@@ -320,6 +320,8 @@ func _process(delta: float) -> void:
 		rad_to_deg(_sway.x) * 0.6, _rec_roll + slide_roll)
 
 func _on_kill(_e: Node, info: Dictionary) -> void:
+	if not info.get("local", true):
+		return   # 1.4: teammates' kills don't feed your ARSENAL streak
 	var src: String = info.get("source", "")
 	var w := ""
 	match src:

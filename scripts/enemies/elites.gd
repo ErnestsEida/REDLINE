@@ -30,7 +30,7 @@ static func elite_chance(round_n: int, loop := 0) -> float:
 
 static func roll(round_n: int, loop := 0) -> Array:
 	var out: Array = []
-	if randf() > elite_chance(round_n, loop):
+	if randf() > elite_chance(round_n, loop) and not Run.event_elite_surge:
 		return out
 	var count := 1
 	var eff := round_n + loop * 10

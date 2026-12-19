@@ -17,7 +17,9 @@ extends Node
 ##   MAPS: map script paths, in order (only existing ones are used - see map_paths())
 
 const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd", "res://scripts/maps/citadel.gd",
-	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd"]
+	"res://scripts/maps/drowned_city.gd", "res://scripts/maps/frostbite.gd", "res://scripts/maps/neon_district.gd",
+	"res://scripts/maps/jungle_temple.gd", "res://scripts/maps/metro_terminal.gd", "res://scripts/maps/red_canyon.gd",
+	"res://scripts/maps/orbital_hangar.gd"]
 const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const PRACTICE_MAP := "res://scripts/run/practice_map.gd"
@@ -38,6 +40,7 @@ const MAX_SCORES := 10
 var round := 0                 # last round that was STARTED (global across maps)
 var map_index := 0
 var event_damage_mult := 1.0
+var event_elite_surge := false   # 1.3 ELITE SURGE event: every new enemy rolls at least one modifier
 var defeated_bosses := {}      # 0.7.0: boss id -> round it was beaten (joins the mob rotation)
 var loop := 0                  # how many times all maps were completed
 var active := false
@@ -405,8 +408,8 @@ func incoming_mult() -> float:
 	return power_incoming
 
 func _on_enemy_killed(_e: Node, info: Dictionary) -> void:
-	if not active:
-		return
+	if not active or not info.get("local", true):
+		return   # 1.4: co-op - only YOUR kills count (every peer sees every death)
 	kills += 1
 	var p: Node = Game.player
 	if p != null and is_instance_valid(p) and not p.dead and stacks("adrenaline") > 0:

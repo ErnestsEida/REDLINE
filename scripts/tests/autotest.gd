@@ -188,7 +188,7 @@ func _run() -> void:
 	_check("slide-jump travels further than walk-jump", dists[1] > dists[0] * 1.25, "walk %.1f m, slide %.1f m" % dists)
 
 	# --- dash cancels momentum into any direction
-	await _place(Vector3(-8, 0.1, 26))
+	await _place(Vector3(-8, 0.1, 18))   # 1.3: dashes keep speed now, more room to the wall
 	await _secs(2.5)
 	Input.action_press("move_forward")
 	await _tap("dash")
@@ -200,7 +200,7 @@ func _run() -> void:
 	await _tap("dash")
 	await _secs(Tuning.dash_time + 0.05)
 	Input.action_release("move_back")
-	_check("dash redirects momentum backwards", p.velocity.z > 5.0, "vz %.1f" % p.velocity.z)
+	_check("dash redirects momentum backwards", p.velocity.z > 5.0, "vz %.1f state %d pos %s" % [p.velocity.z, p.state, p.global_position])
 	await _secs(1.5)
 
 	# --- slam nerf: tiny hop-slams don't damage, real slams do

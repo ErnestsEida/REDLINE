@@ -26,7 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	autotest = "--autotest" in OS.get_cmdline_user_args()
 	_setup_inputs()
-	Events.enemy_killed.connect(func(_e, _i): kills += 1)
+	Events.enemy_killed.connect(func(_e, i): if i.get("local", true): kills += 1)
 
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec()

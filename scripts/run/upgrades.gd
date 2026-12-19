@@ -128,6 +128,11 @@ static func rarity_of(id: String) -> String:
 	return str(d.get("rarity", "common"))
 
 ## Definition of a card; for tiered offers, "rarity" and the filled-in "desc" match the tier.
+## 1.3: card icon (assets/icons/cards/<base id>.png, made by tools/icons/build_card_icons.py), or null.
+static func icon(id: String) -> Texture2D:
+	var path := "res://assets/icons/cards/%s.png" % base_id(id)
+	return load(path) if ResourceLoader.exists(path) else null
+
 static func def(id: String) -> Dictionary:
 	var d: Dictionary = all_defs().get(base_id(id), {})
 	if d.is_empty() or not d.get("tiered", false):

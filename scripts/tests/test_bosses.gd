@@ -61,6 +61,8 @@ func _boss_spot() -> Vector3:
 	return best
 
 func _hit(e: Node, amount: float) -> void:
+	if e.has_method("force_surface"):
+		e.force_surface()
 	e.take_damage({"amount": amount, "point": e.global_position + Vector3.UP, "dir": Vector3.FORWARD, "source": "revolver"})
 
 func run() -> int:
@@ -73,7 +75,7 @@ func run() -> int:
 	await _frames(30)
 	var map_name: String = Game.map.map_name if Game.map else "?"
 	print("[bosses] map: ", map_name)
-	for b in EnemyRegistry.BOSSES:
+	for b in EnemyRegistry.BOSSES.filter(func(x): return OS.get_environment("BOSS_ONLY") == "" or x["id"] in OS.get_environment("BOSS_ONLY").split(",")):
 		await _test_boss(b)
 	await _test_director()
 	print("==== BOSSES (%s): %d failed ====" % [map_name, failures])
@@ -185,8 +187,9 @@ func _test_director() -> void:
 	_check("round 10 boss is the next boss in the cycle", q0.get("boss", false) and q0.get("id", "") == EnemyRegistry.BOSSES[1]["id"], str(q0.get("id", "")))
 	d.queue.clear()
 	await _cleanup()
-	# 0.7.0: 5 bosses cycle; beaten bosses join the regular rotation
-	_check("5 bosses in the cycle", EnemyRegistry.bosses_available().size() == 5 and EnemyRegistry.boss_for_round(25)["id"] == "archon")
+	# 1.5.0: 10 bosses cycle; beaten bosses join the regular rotation
+	_check("10 bosses in the cycle", EnemyRegistry.bosses_available().size() == 10 and EnemyRegistry.boss_for_round(45)["id"] == "archon"
+		and EnemyRegistry.boss_for_round(50)["id"] == "tempest" and EnemyRegistry.boss_for_round(55)["id"] == "mirror")
 	Run.defeated_bosses.clear()
 	_check("no returning bosses before any were beaten", d.rotation_bosses(30).is_empty())
 	Run.defeated_bosses["broodmother"] = 20
