@@ -6,7 +6,7 @@ class_name WeaponUpgrades
 
 const DEFS := {
 	# ---- variant unlocks
-	"var_revolver_2": {"name": "Sharpshooter", "desc": "New REVOLVER variant (press 1 to cycle): charged beam that bounces off walls up to 3 times and homes onto heads.", "rarity": "rare", "max": 1, "abbr": "SS", "requires_weapon": "revolver"},
+	"var_revolver_1": {"name": "Sharpshooter", "desc": "New REVOLVER variant (press 1 to cycle): charged beam that bounces off walls up to 3 times and homes onto heads.", "rarity": "rare", "max": 1, "abbr": "SS", "requires_weapon": "revolver"},
 	"var_shotgun_1": {"name": "Sawblade Launcher", "desc": "New SHOTGUN variant (press 2 to cycle): RMB fires a ricocheting sawblade that grinds through enemies.", "rarity": "rare", "max": 1, "abbr": "SB", "requires_weapon": "shotgun"},
 	"var_minigun_1": {"name": "Overheat Core", "desc": "New MINIGUN variant (press 3 to cycle): firing builds heat; RMB vents it as DRAGON'S BREATH, a burst of burning rounds.", "rarity": "rare", "max": 1, "abbr": "OH", "requires_weapon": "minigun"},
 	"var_railcannon_1": {"name": "Tesla Rail", "desc": "New RAILCANNON variant (press 4 to cycle): the beam arcs lightning to every enemy near the ones it hits.", "rarity": "rare", "max": 1, "abbr": "TR", "requires_weapon": "railcannon"},

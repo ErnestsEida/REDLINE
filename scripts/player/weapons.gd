@@ -2,7 +2,7 @@ extends Node3D
 ## Weapon manager. Child of the player camera.
 ## Owns the weapon modules (scripts/weapons/*), slot switching, viewmodel motion
 ## (sway / bob / recoil spring / swap / wall pull-back). The punch/parry arm lives in arms.gd (player.arms).
-##   1 Revolver (press again = PIERCER <-> MARKSMAN)   2 Shotgun   3 Nailgun   4 Railcannon   5 Rocket launcher
+##   1 Revolver (MARKSMAN; press again = SHARPSHOOTER once its card is taken)   2 Shotgun   3 Nailgun   4 Railcannon   5 Rocket launcher
 
 enum Weapon { REVOLVER, SHOTGUN, NAILGUN, RAILCANNON, ROCKET }
 const WEAPON_IDS := ["revolver", "shotgun", "minigun", "railcannon", "rocket"]
@@ -13,12 +13,12 @@ const WEAPON_SCRIPTS := [
 	preload("res://scripts/weapons/railcannon.gd"),
 	preload("res://scripts/weapons/rocket_launcher.gd"),
 ]
-const VARIANT_NAMES := ["PIERCER", "MARKSMAN", "SHARPSHOOTER"]
+const VARIANT_NAMES := ["MARKSMAN", "SHARPSHOOTER"]
 const VIEW_SCALE := 0.8
 
 var player: Player
 var current: int = Weapon.REVOLVER
-var unlocked := {"revolver": true, "shotgun": true}
+var unlocked := {"revolver": true}   # 1.1: start with the revolver only (shotgun is a card now)
 var last_kill_weapon := ""
 var weapons: Array[WeaponBase] = []
 var all_variants := false          # practice mode: every variant usable
@@ -236,13 +236,14 @@ func select(i: int, v: int) -> void:
 		Sfx.play("weapon_variant_swap" if Sfx.has_sound("weapon_variant_swap") else "swap", -4.0)
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("fire") and not wheel_open:
+	if Input.is_action_just_pressed("fire") and not wheel_open and not NetUi.locked():
 		_fire_buf = Tuning.fire_buffer
 	else:
 		_fire_buf -= delta
 	for w in weapons:
 		w.background_tick(delta)
-	if player.dead or get_tree().paused:
+	if player.dead or get_tree().paused or NetUi.locked():
+		_fire_buf = 0.0
 		weapons[current].on_unequip()
 		return
 

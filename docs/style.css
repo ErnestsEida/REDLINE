@@ -117,6 +117,15 @@ img { display: block; max-width: 100%; }
 .dl svg { width: 46px; height: 46px; fill: var(--text); margin-bottom: 6px; }
 .dl-os { font: 30px var(--head); letter-spacing: 1px; text-transform: uppercase; }
 .dl-meta { font: 600 14px var(--ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.server-dl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 26px; padding: 16px 20px; border: 1px solid #ffffff1a; border-radius: 6px; background: #ffffff08; }
+.server-title { font: 700 16px var(--ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--text); }
+.server-title small { display: block; font: 500 13px var(--ui); letter-spacing: 1px; color: var(--muted); text-transform: none; margin-top: 2px; }
+.server-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.dl-small { display: inline-block; padding: 10px 16px; border: 1px solid #ffffff33; border-radius: 4px; color: var(--text);
+  font: 700 14px var(--ui); letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; transition: border-color .15s, background .15s; }
+.dl-small span { color: var(--muted); font-weight: 600; }
+.dl-small:hover { border-color: var(--red-hot); background: #e0201a22; }
 .reqs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; color: var(--muted); font-size: 15px; }
 .reqs b { color: var(--text); font: 700 15px var(--ui); letter-spacing: 1.5px; text-transform: uppercase; margin-right: 8px; }
 @media (max-width: 760px) { .reqs { grid-template-columns: 1fr; } }

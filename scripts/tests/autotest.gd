@@ -266,21 +266,8 @@ func _run() -> void:
 	await _frames(5)
 	_check("revolver headshot kills husk (hp 2)", _events["enemy_killed"] == kills0 + 1)
 
-	# --- charge shot pierces two spitters
-	var s1: Node = main.spawn_enemy(main.SPITTER, Vector3(-20, 0.1, 12))
-	var s2: Node = main.spawn_enemy(main.SPITTER, Vector3(-20, 0.1, 6))
-	s1.set_physics_process(false)
-	s2.set_physics_process(false)
-	await _frames(10)
-	kills0 = _events["enemy_killed"]
-	await _place(Vector3(-20, 0.1, 25))
-	p.look_at_point(s1.global_position + Vector3.UP * 1.0)
-	Input.action_press("alt_fire")
-	await _secs(Tuning.charge_time + 0.1)
-	p.look_at_point(s1.global_position + Vector3.UP * 1.0)
-	Input.action_release("alt_fire")
-	await _frames(5)
-	_check("charged shot pierces 2 enemies", _events["enemy_killed"] == kills0 + 2, "killed %d" % (_events["enemy_killed"] - kills0))
+	# (1.1: the PIERCER charged shot was removed)
+	_check("revolver starts as MARKSMAN (no PIERCER)", p.weapons.weapons[0].variant_names[0] == "MARKSMAN" and not p.weapons.is_unlocked("shotgun"))
 
 	# --- parry a projectile
 	await _place(Vector3(-20, 0.1, 25))
@@ -393,11 +380,14 @@ func _weapons_tests() -> void:
 	# --- switching
 	await _place(Vector3(-20, 0.1, 25))
 	await _tap("weapon_2")
+	_check("2 does nothing while the shotgun is locked (1.1)", w.current == 0)
+	w.unlock("shotgun")
+	await _tap("weapon_2")
 	_check("2 selects shotgun", w.current == 1)
 	await _tap("weapon_1")
-	_check("1 selects revolver", w.current == 0 and w.revolver_variant == 0)
+	_check("1 selects revolver (MARKSMAN)", w.current == 0 and w.revolver_variant == 0)
 	await _tap("weapon_1")
-	_check("1 again swaps to Marksman", w.current == 0 and w.revolver_variant == 1)
+	_check("1 again keeps MARKSMAN without the Sharpshooter card", w.current == 0 and w.revolver_variant == 0)
 	await _tap("weapon_next")
 	_check("mouse wheel cycles weapon", w.current == 1)
 	await _secs(0.4)

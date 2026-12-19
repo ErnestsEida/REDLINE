@@ -23,6 +23,8 @@ func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
+	NetUi.block(get_tree(), true)   # 1.1: no moving / shooting while choosing (co-op too)
+	_locked = true
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_prev_music = Music.current_track
@@ -239,7 +241,7 @@ func pick(index: int) -> void:
 		tw.tween_callback(_finish.bind(id))
 
 func _finish(id: String) -> void:
-	get_tree().paused = false
+	_release_lock()   # (offline: unpauses only if no other UI, e.g. the shop, is still open)
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _prev_music != "" and _prev_music != "upgrade":
@@ -258,3 +260,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R: reroll()
 	# swallow everything else (Esc must not open the pause menu while choosing)
 	get_viewport().set_input_as_handled()
+
+var _locked := false
+func _release_lock() -> void:
+	if _locked:
+		_locked = false
+		NetUi.block(get_tree(), false)
+
+func _exit_tree() -> void:
+	_release_lock()

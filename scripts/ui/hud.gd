@@ -95,6 +95,11 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	var markers := EnemyMarkers.new()   # 1.1: last few enemies get on-screen / edge markers
+	markers.name = "EnemyMarkers"
+	markers.director = director
+	markers.player = player
+	_root.add_child(markers)
 
 	_vignette = _full_rect(Color(0.8, 0.0, 0.0, 0.0))
 	_heal_flash = _full_rect(Color(0.2, 1.0, 0.3, 0.0))

@@ -30,6 +30,7 @@ var arsenal: Arsenal = null
 var powers: Powers = null     # 1.0 character powers   # LAN co-op only
 
 func _ready() -> void:
+	NetUi.reset()   # 1.1: never carry an input lock over from a previous scene
 	# Launched directly (F5 in the editor, autotest, --shots): start a run in place.
 	if not Run.active:
 		Run.reset_state()

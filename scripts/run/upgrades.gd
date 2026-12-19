@@ -46,8 +46,7 @@ const DEFS := {
 	# ---- rare (fixed)
 	"stamina": {"name": "Extra Gear", "desc": "+1 stamina pip (one more dash).", "rarity": "rare", "max": 3, "abbr": "+D"},
 	"walls": {"name": "Wall Crawler", "desc": "+2 wall jumps per airtime.", "rarity": "rare", "max": 3, "abbr": "WJ"},
-	"overcharge": {"name": "Overcharge", "desc": "Piercer charges 25% faster and hits +1 harder.", "rarity": "rare", "max": 2, "abbr": "OC"},
-	"buckshot": {"name": "Buckshot", "desc": "+3 shotgun pellets.", "rarity": "rare", "max": 4, "abbr": "BS"},
+	"buckshot": {"name": "Buckshot", "desc": "+3 shotgun pellets.", "rarity": "rare", "max": 4, "abbr": "BS", "requires_weapon": "shotgun"},
 	"blink": {"name": "Blink", "desc": "+25% dash distance.", "rarity": "rare", "max": 3, "abbr": "BK"},
 	"spite": {"name": "Spite", "desc": "Getting hit deals 15 damage (per stack) to enemies within 5 m.", "rarity": "rare", "max": 5, "abbr": "SP"},
 	"pockets": {"name": "Deep Pockets", "desc": "+1 max coin.", "rarity": "rare", "max": 2, "abbr": "+C"},
@@ -82,6 +81,7 @@ const DEFS := {
 	"overdrive": {"name": "Overdrive", "desc": "+25% damage, +20% fire rate, +10% speed.", "rarity": "legendary", "max": 3, "abbr": "OD"},
 	"undying": {"name": "Undying", "desc": "+1 Second Wind, +40 max health, regenerate 1.5 HP/s.", "rarity": "legendary", "max": 2, "abbr": "UD"},
 	# ---- weapon unlocks (only offered when the weapon exists and is locked)
+	"unlock_shotgun": {"name": "Shotgun", "desc": "Unlock the SHOTGUN (slot 2). Point blank, big spread, big damage.", "rarity": "weapon", "max": 1, "abbr": "SG", "weapon": "shotgun"},
 	"unlock_minigun": {"name": "Minigun", "desc": "Unlock the MINIGUN (slot 3). Spin it up and hose them down.", "rarity": "weapon", "max": 1, "abbr": "MG", "weapon": "minigun"},
 	"unlock_railcannon": {"name": "Railcannon", "desc": "Unlock the RAILCANNON (slot 4). One shot, one hole.", "rarity": "weapon", "max": 1, "abbr": "RC", "weapon": "railcannon"},
 	"unlock_rocket": {"name": "Rocket Launcher", "desc": "Unlock the ROCKET LAUNCHER (slot 5). Ride the blast.", "rarity": "weapon", "max": 1, "abbr": "RL", "weapon": "rocket"},
@@ -285,9 +285,6 @@ static func apply(id: String, player: Node) -> void:
 			if player: player.stamina = Tuning.stamina_max
 		"walls":
 			Tuning.wall_jumps += 2
-		"overcharge":
-			Tuning.charge_time *= 0.75
-			Tuning.charge_damage += 1.0
 		"buckshot":
 			Tuning.shotgun_pellets += 3
 		"blink":

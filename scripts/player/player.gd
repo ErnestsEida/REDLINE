@@ -181,7 +181,7 @@ func aim_forward() -> Vector3:
 
 func _wish_dir() -> Vector3:
 	var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if dead:
+	if dead or NetUi.locked():
 		return Vector3.ZERO
 	var basis_yaw := Basis(Vector3.UP, yaw_pivot.global_rotation.y)
 	var d := basis_yaw * Vector3(iv.x, 0.0, iv.y)
@@ -212,7 +212,8 @@ func _physics_process(delta: float) -> void:
 		_wall_jumps_left = Tuning.wall_jumps
 	else:
 		_coyote -= delta
-	if Input.is_action_just_pressed("jump"):
+	var ui_lock := NetUi.locked()   # 1.1: choosing upgrades / power / menus: no movement input
+	if Input.is_action_just_pressed("jump") and not ui_lock:
 		_jump_buffer = Tuning.jump_buffer
 	else:
 		_jump_buffer -= delta
@@ -225,7 +226,9 @@ func _physics_process(delta: float) -> void:
 	var wish := _wish_dir()
 
 	# --- state entry
-	if Input.is_action_just_pressed("dash") and stamina >= 1.0:
+	if ui_lock:
+		pass
+	elif Input.is_action_just_pressed("dash") and stamina >= 1.0:
 		_start_dash(wish)
 	elif Input.is_action_just_pressed("slide") and state == State.DASH and on_floor:
 		# dash-slide: keep (most of) the dash speed in the slide

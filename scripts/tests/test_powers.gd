@@ -162,6 +162,26 @@ func run() -> int:
 	_check("power ends when its time runs out", pw.active_t <= 0.0 and p.power == "")
 	dir.state = old_state
 
+	# 1.1 enemy markers: the last 5 enemies are marked
+	var mk: Node = main.hud.find_child("EnemyMarkers", true, false)
+	_check("HUD has enemy markers", mk != null)
+	dir.queue.clear()
+	dir.state = "fighting"
+	var m1: Node = await _spawn(p.global_position + Vector3(0, 0, -20))
+	var m2: Node = await _spawn(p.global_position + Vector3(0, 0, 20))
+	await _frames(5)
+	_check("markers show when <= 5 enemies are left", mk != null and mk._active())
+	for k in 6:
+		await _spawn(p.global_position + Vector3(k * 2 - 6, 0, -30))
+	await _frames(3)
+	_check("no markers while more than 5 are left", mk != null and not mk._active())
+	await _cleanup()
+	dir.state = old_state
+	# 1.1 loadout: revolver only, MARKSMAN, no PIERCER
+	var w: Node = p.weapons
+	_check("start with the revolver only (no shotgun)", w.is_unlocked("revolver") and not w.is_unlocked("shotgun"))
+	_check("revolver variants: MARKSMAN (+ SHARPSHOOTER card), no PIERCER", not ("PIERCER" in w.weapons[0].variant_names) and w.weapons[0].variant_names[0] == "MARKSMAN")
+	_check("shotgun is an unlock card", Upgrades.all_defs().has("unlock_shotgun"))
 	# balance hooks
 	_check("turret cap solo = 1", dir.turret_cap() == 1)
 	dir.apply_round_scaling(10)

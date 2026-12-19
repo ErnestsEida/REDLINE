@@ -110,6 +110,7 @@ func _phase_run() -> int:
 	ui.close()
 	await _frames(2)
 	_check("leaving the shop unpauses", not get_tree().paused)
+	_check("inputs unlocked after shop + extra upgrade (1.1 soft-lock fix)", not NetUi.locked() and NetUi._locks == 0, "locks %d" % NetUi._locks)
 
 	# high scores
 	var path := Run.SCORES_PATH

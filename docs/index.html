@@ -35,7 +35,7 @@
     <img class="hero-bg" src="assets/hero.jpg" alt="">
     <div class="hero-shade"></div>
     <div class="hero-inner">
-      <p class="kicker">Free alpha · v1.0.0 · character powers + new maps</p>
+      <p class="kicker">Free alpha · v1.1.0 · character powers + new maps</p>
       <h1 class="title" data-text="REDLINE">REDLINE</h1>
       <p class="tagline">A fast, bloody, style-driven arena FPS. Dash, slide, grapple and parry your way through endless rounds of demons, and do it with <em>style</em>.</p>
       <div class="hero-actions">
@@ -134,7 +134,7 @@
   <!-- ============================================================ DOWNLOAD -->
   <section id="download" class="section download">
     <h2 class="section-title"><span>04</span>Download</h2>
-    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.0.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
+    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.1.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
     <div class="dl-grid">
       <a class="dl" id="download-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Windows.zip">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9ZM11.3 3.9 21 2.5v8.6h-9.7V3.9Zm0 16.2 9.7 1.4v-8.5h-9.7v7.1Z"/></svg>
@@ -152,9 +152,13 @@
         <span class="dl-meta">x86_64 · .zip</span>
       </a>
     </div>
-    <p class="lead server-dl">Dedicated server (headless, same version as the game):
-      <a id="download-server-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Server_Windows.zip">Windows server .zip</a> ·
-      <a id="download-server-linux" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Server_Linux.zip">Linux server .zip</a></p>
+    <div class="server-dl">
+      <span class="server-title">Dedicated server <small>headless co-op host · same version as the game</small></span>
+      <div class="server-btns">
+        <a class="dl-small" id="download-server-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Server_Windows.zip">Windows server <span>.zip</span></a>
+        <a class="dl-small" id="download-server-linux" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Server_Linux.zip">Linux server <span>.zip</span></a>
+      </div>
+    </div>
     <div class="reqs">
       <div><b>Minimum</b> Vulkan- or OpenGL 3.3-capable GPU, 4 GB RAM, 200 MB disk</div>
       <div><b>Recommended</b> Mouse + keyboard, a dedicated GPU, 120+ Hz monitor</div>
@@ -186,7 +190,18 @@
     <div class="changelog">
 
       <details open>
-        <summary><span class="ver">v1.0.0</span><span class="date">2026-12-18</span><span class="sum">Character powers, bigger solid-ground maps, turret rework</span><span class="badge">Latest</span></summary>
+        <summary><span class="ver">v1.1.0</span><span class="date">2026-12-19</span><span class="sum">Revolver-only start, last-enemy markers</span><span class="badge">Latest</span></summary>
+        <div class="notes">
+          <ul>
+            <li>You start with just the <b>revolver</b> (Marksman, with coins). The Piercer variant is gone and the <b>shotgun</b> is now an unlock card like the other weapons.</li>
+            <li>When 5 or fewer enemies are left in a round, each one gets a <b>marker</b> with its distance, or an arrow on the screen edge when it's off screen or behind you.</li>
+            <li>While choosing an upgrade or your power you can't move, shoot or punch any more (co-op too), so a click on a card never fires your gun.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.0.0</span><span class="date">2026-12-18</span><span class="sum">Character powers, bigger solid-ground maps, turret rework</span></summary>
         <div class="notes">
           <h4>Character powers</h4>
           <ul>

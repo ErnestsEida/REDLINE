@@ -29,8 +29,12 @@ func _ready() -> void:
 	_build()
 	_refresh()
 
+var _lock_held := false   # 1.1 fix: the shop holds exactly ONE input lock (re-opening after an extra upgrade soft-locked inputs)
+
 func _open() -> void:
-	NetUi.block(get_tree(), true)
+	if not _lock_held:
+		_lock_held = true
+		NetUi.block(get_tree(), true)
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -140,7 +144,7 @@ func close() -> void:
 	if _closed or _busy:
 		return
 	_closed = true
-	NetUi.block(get_tree(), false)
+	_release_lock()
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sfx.play("ui_back", -4.0, 0.0)
@@ -255,3 +259,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_ESCAPE or k == KEY_E or k == KEY_TAB:
 			close()
 	get_viewport().set_input_as_handled()
+
+func _release_lock() -> void:
+	if _lock_held:
+		_lock_held = false
+		NetUi.block(get_tree(), false)
+
+func _exit_tree() -> void:
+	_release_lock()

@@ -14,6 +14,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not Net.is_online():
 		get_tree().paused = true
+	NetUi.block(get_tree(), true)   # 1.1: no moving / shooting while choosing (co-op too)
+	_locked = true
 	if not Game.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
@@ -110,6 +112,7 @@ func pick(index: int) -> void:
 		Run.power = id
 	Sfx.play("upgrade_pick", 0.0, 0.0)
 	Events.hud_message.emit(str(Powers.def(id)["name"]) + "\nPRESS [V] WHEN CHARGED", 2.5)
+	_release_lock()
 	if not Net.is_online():
 		get_tree().paused = false
 	if not Game.autotest:
@@ -125,3 +128,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if k >= KEY_1 and k <= KEY_7:
 			pick(k - KEY_1)
 	get_viewport().set_input_as_handled()
+
+var _locked := false
+func _release_lock() -> void:
+	if _locked:
+		_locked = false
+		NetUi.block(get_tree(), false)
+
+func _exit_tree() -> void:
+	_release_lock()

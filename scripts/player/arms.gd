@@ -132,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		parry_charge -= delta
 		if parry_charge <= 0.0:
 			Run.parry_damage_mult = 1.0
-	if player.dead or get_tree().paused:
+	if player.dead or get_tree().paused or NetUi.locked():
 		if grapple_state != "idle":
 			_release_grapple()
 		return

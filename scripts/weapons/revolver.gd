@@ -1,12 +1,14 @@
 extends WeaponBase
 ## Revolver. Variants (press its slot key again to swap):
-##   PIERCER  : RMB hold = charged piercing beam
-##   MARKSMAN : RMB = toss a coin; shoot it to ricochet into enemy heads
+##   MARKSMAN : RMB = toss a coin; shoot it to ricochet into enemy heads (1.1: the only starting variant)
 ##   SHARPSHOOTER (card) : RMB hold = charged beam that bounces off walls (3x) and bends toward heads
+## (1.1: the PIERCER variant was removed.)
 
 const COIN := preload("res://scripts/combat/coin.gd")
-const VARIANT_NAMES := ["PIERCER", "MARKSMAN", "SHARPSHOOTER"]
-const VARIANT_COLORS := [Color(0.3, 0.9, 1.0), Color(1.0, 0.8, 0.25), Color(1.0, 0.3, 0.45)]
+const VARIANT_NAMES := ["MARKSMAN", "SHARPSHOOTER"]
+const VARIANT_COLORS := [Color(1.0, 0.8, 0.25), Color(1.0, 0.3, 0.45)]
+const MARKSMAN := 0
+const SHARPSHOOTER := 1
 const SHARP_DAMAGE := 2.5
 const SHARP_BOUNCES := 3
 
@@ -35,7 +37,7 @@ func _init() -> void:
 	flash_color = Color(1.0, 0.8, 0.45)
 	variant_names = VARIANT_NAMES
 	variant_colors = VARIANT_COLORS
-	base_variants = 2
+	base_variants = 1
 
 func build() -> void:
 	coins = Tuning.coin_max
@@ -93,7 +95,7 @@ func build() -> void:
 	# sharpshooter: prism scope + barrel shroud (only visible for that variant)
 	_sharp_kit = Node3D.new()
 	add_child(_sharp_kit)
-	var sk := VM.glow(VARIANT_COLORS[2], 2.0)
+	var sk := VM.glow(VARIANT_COLORS[SHARPSHOOTER], 2.0)
 	VM.box(_sharp_kit, Vector3(0.034, 0.03, 0.09), VM.dark(), Vector3(0, 0.108, -0.02))
 	VM.cylz(_sharp_kit, 0.013, 0.1, sk, Vector3(0, 0.108, -0.02), -1.0, 10)
 	VM.ringz(_sharp_kit, 0.026, 0.034, VM.dark(), Vector3(0, 0.045, -0.29))
@@ -121,8 +123,8 @@ func _set_variant_colors() -> void:
 		_glow_mat.albedo_color = Color(c.r, c.g, c.b, _glow_mat.albedo_color.a)
 		_glow_mat.emission = c
 	if _sharp_kit:
-		_sharp_kit.visible = variant == 2
-		_coin_kit.visible = variant == 1
+		_sharp_kit.visible = variant == SHARPSHOOTER
+		_coin_kit.visible = variant == MARKSMAN
 
 ## Legacy: cycle to the next unlocked variant.
 func swap_variant() -> void:
@@ -136,8 +138,8 @@ func on_variant_changed() -> void:
 	Sfx.play("revolver_spin", -6.0, 0.05)
 
 func hud_bars() -> Array:
-	if variant == 1:
-		return [{"value": coins / Tuning.coin_max, "color": VARIANT_COLORS[1], "segments": int(Tuning.coin_max)}]
+	if variant == MARKSMAN:
+		return [{"value": coins / Tuning.coin_max, "color": VARIANT_COLORS[MARKSMAN], "segments": int(Tuning.coin_max)}]
 	var v := charge if charging else (1.0 if _charge_cd <= 0.0 else 1.0 - clampf(_charge_cd / cd(Tuning.charge_cooldown), 0.0, 1.0))
 	return [{"value": v, "color": VARIANT_COLORS[variant], "segments": 0}]
 
@@ -153,29 +155,27 @@ func background_tick(delta: float) -> void:
 func physics_tick(delta: float, can_fire: bool) -> void:
 	if can_fire and _fire_cd <= 0.0 and not charging and mgr.take_fire():
 		_fire()
-	if variant == 1:
+	if variant == MARKSMAN:
 		if Input.is_action_just_pressed("alt_fire") and coins >= 1.0:
 			_toss_coin()
 	else:
-		_update_piercer(delta)
+		_update_charge(delta)
 
-func _update_piercer(delta: float) -> void:
+## SHARPSHOOTER: hold RMB to charge, release when full.
+func _update_charge(delta: float) -> void:
 	if Input.is_action_just_pressed("alt_fire") and _charge_cd <= 0.0:
 		charging = true
 		charge = 0.0
 		_charge_ready_played = false
 	if charging:
-		var ct := Tuning.charge_time * (0.8 if variant == 2 else 1.0)
+		var ct := Tuning.charge_time * 0.8
 		charge = minf(1.0, charge + delta / maxf(ct, 0.01))
 		if charge >= 1.0 and not _charge_ready_played:
 			_charge_ready_played = true
 			Sfx.play("charge_ready", -6.0, 0.0)
 		if not Input.is_action_pressed("alt_fire"):
 			if charge >= 1.0:
-				if variant == 2:
-					_fire_sharpshooter()
-				else:
-					_fire_charged()
+				_fire_sharpshooter()
 			charging = false
 			charge = 0.0
 
@@ -217,43 +217,6 @@ func _fire() -> void:
 		end = res["position"]
 		apply_hit(res, dir, Tuning.revolver_damage, "revolver")
 	WeaponNet.tracer(muzzle_pos(), end, Color(1.0, 0.85, 0.4), 0.035, 0.08)
-
-func _fire_charged() -> void:
-	fired()
-	_charge_cd = cd(Tuning.charge_cooldown)
-	_fire_cd = cd(Tuning.revolver_rate)
-	kick(0.12, 18.0, 4.0)
-	_on_shot_anim()
-	player.add_trauma(0.4)
-	Sfx.play("charge_shot")
-	fire_flash(6.0, 8.0)
-	var from := eye()
-	var dir := aim()
-	var to := from + dir * 300.0
-	var exclude: Array[RID] = []
-	var hit_enemies := {}
-	var end := to
-	for i in 16:
-		var res := ray(from, to, exclude)
-		if res.is_empty():
-			break
-		var col: Object = res["collider"]
-		if col.has_meta("enemy"):
-			var e: Node = col.get_meta("enemy")
-			exclude.append(res["rid"])
-			if not hit_enemies.has(e):
-				hit_enemies[e] = true
-				apply_hit(res, dir, Tuning.charge_damage, "piercer")
-			continue
-		end = res["position"]
-		apply_hit(res, dir, 0.0, "piercer")
-		break
-	# the beam detonates every core / rocket it passes through
-	for n in props_along(from, dir, from.distance_to(end), ["core", "rocket"]):
-		trigger_prop(n, Tuning.charge_damage)
-	if hit_enemies.size() >= 2:
-		Events.style_event.emit("SKEWER x%d" % hit_enemies.size(), 80.0 * hit_enemies.size())
-	WeaponNet.tracer(muzzle_pos(), end, Color(0.3, 0.9, 1.0), 0.14, 0.25)
 
 func _toss_coin() -> void:
 	coins -= 1.0
@@ -310,12 +273,12 @@ func _fire_sharpshooter() -> void:
 			break
 		for n in props_along(from, dir, from.distance_to(end), ["core", "rocket", "coin"]):
 			trigger_prop(n, dmg)
-		var c: Color = VARIANT_COLORS[2].lerp(Color(1, 0.9, 0.9), float(seg) / maxf(bounces, 1))
+		var c: Color = VARIANT_COLORS[SHARPSHOOTER].lerp(Color(1, 0.9, 0.9), float(seg) / maxf(bounces, 1))
 		WeaponNet.tracer(draw_from, end, c, 0.07 if seg == 0 else 0.05, 0.3)
 		if wall.is_empty() or seg == bounces:
 			break
 		var n: Vector3 = wall["normal"]
-		WeaponNet.burst(end, VARIANT_COLORS[2], 8, 6.0, 0.05, 0.25, n, 50.0)
+		WeaponNet.burst(end, VARIANT_COLORS[SHARPSHOOTER], 8, 6.0, 0.05, 0.25, n, 50.0)
 		if Sfx.has_sound("ricochet"):
 			Sfx.play_at("ricochet", end, -4.0)
 		dir = dir.bounce(n).normalized()
