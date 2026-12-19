@@ -227,6 +227,7 @@ func run() -> int:
 	await _cleanup()
 	await _place(Vector3(-20, 0.1, 25))
 	var w: Node = p.weapons
+	w.unlock("shotgun")   # 1.1: the shotgun is a card now
 	w._switch_to(1)
 	await _secs(0.5)
 	var t1: Node = await _frozen("brute", Vector3(-20, 0.1, 21.5), ["giant"])
@@ -256,7 +257,7 @@ func run() -> int:
 	await _cleanup()
 	await _place(Vector3(-20, 0.1, 25))
 	w._switch_to(0)
-	w.revolver_variant = 1
+	w.revolver_variant = 0   # 1.1: MARKSMAN is variant 0
 	await _secs(0.5)
 	var k0: int = _events["killed"]
 	var target: Node = await _frozen("husk", Vector3(-10, 0.1, 17))

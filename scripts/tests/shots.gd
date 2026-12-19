@@ -45,6 +45,20 @@ func _run() -> void:
 		await _shot("powerups")
 		get_tree().quit()
 		return
+	if "--weaponshots" in OS.get_cmdline_user_args():
+		# 1.1: every weapon + its second variant in hand (Blender models)
+		for id in ["shotgun", "minigun", "railcannon", "rocket"]:
+			p.weapons.unlock(id)
+		for i in 5:
+			var wpn: Node = p.weapons.weapons[i]
+			for v in 2:
+				p.weapons._switch_to(i)
+				if v < wpn.variant_names.size():
+					wpn.set_variant(v)
+				await _wait(12)
+				await _shot("weapon_%d_%d" % [i, v])
+		get_tree().quit()
+		return
 	if "--powershots" in OS.get_cmdline_user_args():
 		main.director.open_power_pick()
 		var pick: Node = main.director.power_pick

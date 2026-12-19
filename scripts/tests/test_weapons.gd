@@ -68,8 +68,9 @@ func run() -> int:
 	# --- locks + switching
 	var hs: Dictionary = w.hud_state()
 	_check("hud_state has 5 slots", hs["slots"].size() == 5)
-	_check("only revolver+shotgun unlocked by default", w.is_unlocked("revolver") and w.is_unlocked("shotgun")
+	_check("only the revolver is unlocked by default (1.1)", w.is_unlocked("revolver") and not w.is_unlocked("shotgun")
 		and not w.is_unlocked("minigun") and not w.is_unlocked("railcannon") and not w.is_unlocked("rocket"))
+	w.unlock("shotgun")
 	await _tap("weapon_1")
 	var before: int = w.current
 	await _tap("weapon_3")

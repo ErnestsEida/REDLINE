@@ -31,57 +31,18 @@ func _init() -> void:
 	variant_colors = VARIANT_COLORS
 
 func build() -> void:
-	var gm := VM.gunmetal()
-	var st := VM.steel()
-	var dk := VM.dark()
-	var white := VM.paint(Color(0.82, 0.83, 0.85))
-	# body
-	VM.box(self, Vector3(0.08, 0.09, 0.34), white, Vector3(0, 0.03, -0.08))
-	VM.box(self, Vector3(0.084, 0.025, 0.3), dk, Vector3(0, -0.02, -0.08))
-	VM.box(self, Vector3(0.05, 0.03, 0.12), gm, Vector3(0, 0.09, 0.0))             # top housing
-	VM.box(self, Vector3(0.03, 0.022, 0.06), VM.glow(Color(0.4, 1.0, 0.9), 2.0), Vector3(0, 0.1, -0.06))  # sight lens
-	# rails (prongs) with a gap
-	VM.box(self, Vector3(0.05, 0.022, 0.38), st, Vector3(0, 0.085, -0.38))
-	VM.box(self, Vector3(0.05, 0.022, 0.38), st, Vector3(0, -0.02, -0.38))
-	VM.box(self, Vector3(0.012, 0.13, 0.04), gm, Vector3(0.028, 0.032, -0.56))
-	VM.box(self, Vector3(0.012, 0.13, 0.04), gm, Vector3(-0.028, 0.032, -0.56))
-	# coils along the rails
-	for i in 5:
-		var m := VM.glow(Color(0.4, 1.0, 0.9), 2.0)
-		_coil_mats.append(m)
-		VM.ringz(self, 0.05, 0.064, m, Vector3(0, 0.032, -0.25 - i * 0.065))
-		VM.box(self, Vector3(0.016, 0.12, 0.016), gm, Vector3(0, 0.032, -0.25 - i * 0.065))
-	# energy core (glass tube) at the back
+	# 1.1: Blender model (tools/blender/build_weapons.py)
+	var cm := VM.glow(Color(0.4, 1.0, 0.9), 2.0)
+	_coil_mats.append(cm)
 	_core_mat = VM.glow(Color(0.4, 1.0, 0.9), 1.5)
-	VM.cylx(self, 0.022, 0.07, _core_mat, Vector3(0, 0.035, 0.11), 16)
-	VM.cylx(self, 0.028, 0.01, dk, Vector3(0.04, 0.035, 0.11), 16)
-	VM.cylx(self, 0.028, 0.01, dk, Vector3(-0.04, 0.035, 0.11), 16)
-	VM.box(self, Vector3(0.012, 0.05, 0.08), gm, Vector3(0.0, 0.035, 0.11))
-	# side charge meter
-	var meter_bg := VM.box(self, Vector3(0.004, 0.02, 0.2), dk, Vector3(0.042, 0.04, -0.08))
-	meter_bg.name = "MeterBg"
-	_meter = VM.box(self, Vector3(0.006, 0.014, 0.19), VM.glow(Color(0.4, 1.0, 0.9), 3.0), Vector3(0.043, 0.04, -0.08))
-	# vents
-	for i in 4:
-		VM.box(self, Vector3(0.086, 0.008, 0.02), dk, Vector3(0, 0.0, 0.02 + i * 0.03))
-	# grip + stock
-	VM.box(self, Vector3(0.045, 0.12, 0.055), VM.rubber(), Vector3(0, -0.08, 0.06), Vector3(18, 0, 0))
-	var guard := VM.ringz(self, 0.024, 0.03, gm, Vector3(0, -0.04, -0.01))
-	guard.rotation_degrees = Vector3(0, 90, 0)
-	VM.box(self, Vector3(0.04, 0.05, 0.16), white, Vector3(0, 0.0, 0.25))
-	VM.box(self, Vector3(0.05, 0.11, 0.03), VM.rubber(), Vector3(0, -0.01, 0.34))
+	var m := VM.model(self, "railcannon", {"coil": cm, "core": _core_mat, "meter": VM.glow(Color(0.4, 1.0, 0.9), 3.0),
+		"lens": VM.glow(Color(0.4, 1.0, 0.9), 2.0), "tesla": VM.glow(VARIANT_COLORS[1], 2.5)})
+	_meter = m["Meter"]
+	_tesla_kit = m["TeslaKit"]
 	muzzle = Node3D.new()
 	muzzle.position = Vector3(0, 0.032, -0.6)
 	add_child(muzzle)
 	flash = VM.muzzle_flash(muzzle, Vector3.ZERO, flash_color, 0.18)
-	# tesla kit: two prongs + coil spheres
-	_tesla_kit = Node3D.new()
-	add_child(_tesla_kit)
-	var tm := VM.glow(VARIANT_COLORS[1], 2.5)
-	for side in [-1, 1]:
-		VM.box(_tesla_kit, Vector3(0.012, 0.012, 0.16), VM.steel(), Vector3(side * 0.04, 0.03, -0.55))
-		VM.sphere(_tesla_kit, 0.018, tm, Vector3(side * 0.04, 0.03, -0.63))
-	VM.sphere(_tesla_kit, 0.035, tm, Vector3(0, 0.1, -0.05))
 	on_variant_changed()
 
 func on_variant_changed() -> void:

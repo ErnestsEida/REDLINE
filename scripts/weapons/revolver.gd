@@ -41,71 +41,14 @@ func _init() -> void:
 
 func build() -> void:
 	coins = Tuning.coin_max
-	var gm := VM.gunmetal()
-	var st := VM.steel()
-	var dk := VM.dark()
-	# barrel assembly
-	VM.cylz(self, 0.021, 0.27, st, Vector3(0, 0.045, -0.2))
-	VM.box(self, Vector3(0.03, 0.022, 0.27), gm, Vector3(0, 0.066, -0.2))                # top rib
-	VM.box(self, Vector3(0.036, 0.03, 0.2), gm, Vector3(0, 0.02, -0.17))                 # ejector housing
-	VM.cylz(self, 0.009, 0.2, st, Vector3(0, 0.012, -0.18))                              # ejector rod
-	VM.ringz(self, 0.019, 0.028, dk, Vector3(0, 0.045, -0.335))                          # muzzle crown
-	VM.prism(self, Vector3(0.008, 0.022, 0.03), dk, Vector3(0, 0.086, -0.31))            # front sight
-	# frame
-	VM.box(self, Vector3(0.05, 0.085, 0.13), gm, Vector3(0, 0.03, -0.01))
-	VM.box(self, Vector3(0.042, 0.02, 0.15), gm, Vector3(0, 0.083, 0.0))                 # top strap
-	VM.box(self, Vector3(0.04, 0.012, 0.02), dk, Vector3(0, 0.096, 0.065))               # rear notch
-	VM.box(self, Vector3(0.052, 0.03, 0.06), gm, Vector3(0, -0.02, 0.07))                # grip frame
-	# cylinder (spins)
-	_cyl = Node3D.new()
-	_cyl.position = Vector3(0, 0.038, -0.01)
-	add_child(_cyl)
-	VM.cylz(_cyl, 0.044, 0.085, st, Vector3.ZERO, -1.0, 24)
-	for i in 6:
-		var a := i * TAU / 6.0
-		var off := Vector3(cos(a), sin(a), 0) * 0.044
-		VM.box(_cyl, Vector3(0.012, 0.012, 0.07), dk, off, Vector3(0, 0, rad_to_deg(a)))   # flutes
-		var am := VM.glow(VARIANT_COLORS[0], 1.2)
-		_accent_mats.append(am)
-		VM.cylz(_cyl, 0.008, 0.004, am, Vector3(cos(a + 0.52), sin(a + 0.52), 0) * 0.027 + Vector3(0, 0, -0.044), -1.0, 8)
-	VM.cylz(_cyl, 0.012, 0.1, dk, Vector3.ZERO, -1.0, 10)                                  # axle
-	# hammer (pivots back)
-	_hammer = Node3D.new()
-	_hammer.position = Vector3(0, 0.075, 0.06)
-	add_child(_hammer)
-	VM.box(_hammer, Vector3(0.014, 0.045, 0.018), dk, Vector3(0, 0.018, 0.0))
-	VM.box(_hammer, Vector3(0.02, 0.01, 0.026), st, Vector3(0, 0.04, 0.008))
-	# trigger + guard
-	var guard := VM.ringz(self, 0.024, 0.03, gm, Vector3(0, -0.035, 0.02))
-	guard.rotation_degrees = Vector3(0, 90, 0)
-	VM.box(self, Vector3(0.008, 0.03, 0.01), st, Vector3(0, -0.03, 0.02), Vector3(-15, 0, 0))
-	# grip
-	var grip := Node3D.new()
-	grip.position = Vector3(0, -0.075, 0.095)
-	grip.rotation_degrees = Vector3(18, 0, 0)
-	add_child(grip)
-	VM.box(grip, Vector3(0.044, 0.12, 0.05), VM.wood(), Vector3.ZERO)
-	VM.box(grip, Vector3(0.048, 0.08, 0.035), VM.matte(Color(0.3, 0.15, 0.07), 0.5), Vector3(0, 0.0, 0.0))
-	VM.box(grip, Vector3(0.046, 0.016, 0.054), st, Vector3(0, -0.066, 0.0))               # butt cap
-	VM.cylx(grip, 0.006, 0.05, st, Vector3(0, 0.02, 0.0))                                  # grip screw
-	# accent strip along barrel (variant colour)
-	var strip := VM.glow(VARIANT_COLORS[0], 1.5)
-	_accent_mats.append(strip)
-	VM.box(self, Vector3(0.052, 0.006, 0.12), strip, Vector3(0, 0.0, -0.13))
-	# sharpshooter: prism scope + barrel shroud (only visible for that variant)
-	_sharp_kit = Node3D.new()
-	add_child(_sharp_kit)
-	var sk := VM.glow(VARIANT_COLORS[SHARPSHOOTER], 2.0)
-	VM.box(_sharp_kit, Vector3(0.034, 0.03, 0.09), VM.dark(), Vector3(0, 0.108, -0.02))
-	VM.cylz(_sharp_kit, 0.013, 0.1, sk, Vector3(0, 0.108, -0.02), -1.0, 10)
-	VM.ringz(_sharp_kit, 0.026, 0.034, VM.dark(), Vector3(0, 0.045, -0.29))
-	VM.box(_sharp_kit, Vector3(0.006, 0.05, 0.16), sk, Vector3(0.024, 0.045, -0.22))
-	VM.box(_sharp_kit, Vector3(0.006, 0.05, 0.16), sk, Vector3(-0.024, 0.045, -0.22))
-	# marksman: coin pouch on the side
-	_coin_kit = Node3D.new()
-	add_child(_coin_kit)
-	for i in 3:
-		VM.cylx(_coin_kit, 0.016, 0.006, VM.brass(), Vector3(-0.032 - i * 0.007, -0.0, 0.02))
+	# 1.1: Blender model (tools/blender/build_weapons.py)
+	var am := VM.glow(VARIANT_COLORS[0], 1.5)
+	_accent_mats.append(am)
+	var m := VM.model(self, "revolver", {"accent": am, "sharp": VM.glow(VARIANT_COLORS[SHARPSHOOTER], 2.0)})
+	_cyl = m["Cylinder"]
+	_hammer = m["Hammer"]
+	_sharp_kit = m["SharpKit"]
+	_coin_kit = m["CoinKit"]
 	muzzle = Node3D.new()
 	muzzle.position = Vector3(0, 0.045, -0.345)
 	add_child(muzzle)

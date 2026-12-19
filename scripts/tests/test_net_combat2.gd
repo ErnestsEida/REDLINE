@@ -178,7 +178,7 @@ func _kill_with(label: String, slot: int, variant: int, action: String, hold := 
 func _client_run() -> void:
 	var w = Game.player.weapons
 	w.all_variants = true
-	for id in ["minigun", "railcannon", "rocket"]:
+	for id in ["shotgun", "minigun", "railcannon", "rocket"]:   # 1.1: shotgun is a card now
 		w.unlock(id)
 	await _kill_with("revolver", 0, 0, "fire")
 	await _kill_with("shotgun", 1, 0, "fire", false, 1.0)
@@ -198,7 +198,7 @@ func _coin() -> void:
 	await _place()
 	var w = Game.player.weapons
 	w._switch_to(0)
-	w.weapons[0].set_variant(1)
+	w.weapons[0].set_variant(0)   # 1.1: MARKSMAN is variant 0
 	var e := await _target("husk", 9.0)
 	if e == null:
 		return

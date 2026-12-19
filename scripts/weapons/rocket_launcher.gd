@@ -35,48 +35,17 @@ func _init() -> void:
 	variant_colors = VARIANT_COLORS
 
 func build() -> void:
-	var gm := VM.gunmetal()
-	var st := VM.steel()
-	var dk := VM.dark()
-	var olive := VM.paint(Color(0.3, 0.33, 0.22))
-	_tube = Node3D.new()
-	add_child(_tube)
-	# tube
-	VM.cylz(_tube, 0.055, 0.56, olive, Vector3(0, 0.06, -0.22), -1.0, 22)
-	VM.cylz(_tube, 0.05, 0.02, dk, Vector3(0, 0.06, -0.505), -1.0, 22)              # bore (dark face)
-	VM.ringz(_tube, 0.058, 0.074, gm, Vector3(0, 0.06, -0.5))                       # front ring
-	VM.ringz(_tube, 0.052, 0.066, gm, Vector3(0, 0.06, 0.05))                       # rear ring
-	VM.cylz(_tube, 0.062, 0.04, dk, Vector3(0, 0.06, 0.07), 0.055, 22)             # exhaust bell
-	for i in 3:
-		VM.ringz(_tube, 0.061, 0.068, dk, Vector3(0, 0.06, -0.38 + i * 0.16))
+	# 1.1: Blender model (tools/blender/build_weapons.py)
 	_band_mat = VM.glow(Color(0.4, 0.85, 1.0), 2.0)
-	VM.ringz(_tube, 0.062, 0.067, _band_mat, Vector3(0, 0.06, -0.08))
-	# sight
-	VM.box(_tube, Vector3(0.03, 0.045, 0.09), gm, Vector3(-0.055, 0.12, -0.12))
-	VM.cylz(_tube, 0.016, 0.1, dk, Vector3(-0.055, 0.15, -0.12), -1.0, 10)
-	VM.cylz(_tube, 0.013, 0.004, VM.glow(Color(1.0, 0.3, 0.2), 3.0), Vector3(-0.055, 0.15, -0.172), -1.0, 10)
-	# loaded rocket peeking out of the tube
-	_loaded = Node3D.new()
-	_loaded.position = Vector3(0, 0.06, -0.5)
-	_tube.add_child(_loaded)
-	VM.cylz(_loaded, 0.042, 0.1, VM.paint(Color(0.75, 0.75, 0.72)), Vector3(0, 0, 0.03), -1.0, 12)
-	VM.cylz(_loaded, 0.042, 0.1, VM.paint(Color(0.8, 0.15, 0.1)), Vector3(0, 0, -0.07), 0.0, 12)
-	# underside: grip, trigger housing, fore grip
-	VM.box(self, Vector3(0.05, 0.05, 0.16), gm, Vector3(0, -0.005, -0.02))
-	VM.box(self, Vector3(0.045, 0.12, 0.055), VM.rubber(), Vector3(0, -0.08, 0.02), Vector3(15, 0, 0))
-	var guard := VM.ringz(self, 0.024, 0.03, gm, Vector3(0, -0.035, -0.05))
-	guard.rotation_degrees = Vector3(0, 90, 0)
-	VM.box(self, Vector3(0.008, 0.03, 0.01), st, Vector3(0, -0.03, -0.05), Vector3(-15, 0, 0))
-	VM.box(self, Vector3(0.04, 0.09, 0.04), VM.rubber(), Vector3(0, -0.04, -0.28), Vector3(-10, 0, 0))
+	var m := VM.model(self, "rocket_launcher", {"band": _band_mat, "lamp_red": VM.glow(Color(1.0, 0.3, 0.2), 3.0),
+		"ball_ring": VM.glow(VARIANT_COLORS[1], 2.0)})
+	_tube = m["Tube"]
+	_loaded = m["Loaded"]
+	_ball_kit = m["BallKit"]
 	muzzle = Node3D.new()
 	muzzle.position = Vector3(0, 0.06, -0.55)
 	add_child(muzzle)
 	# cannonball kit: under-slung second barrel with an iron ball + charge ring
-	_ball_kit = Node3D.new()
-	add_child(_ball_kit)
-	VM.cylz(_ball_kit, 0.045, 0.3, VM.dark(), Vector3(0, -0.06, -0.33), -1.0, 18)
-	VM.ringz(_ball_kit, 0.045, 0.058, VM.glow(VARIANT_COLORS[1], 2.0), Vector3(0, -0.06, -0.48))
-	VM.sphere(_ball_kit, 0.04, VM.metal(Color(0.12, 0.12, 0.13), 0.9, 0.35), Vector3(0, -0.06, -0.47))
 	on_variant_changed()
 
 func on_variant_changed() -> void:

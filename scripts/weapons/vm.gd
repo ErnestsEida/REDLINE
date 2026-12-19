@@ -47,6 +47,26 @@ static func wood() -> StandardMaterial3D: return matte(Color(0.42, 0.22, 0.1), 0
 static func rubber() -> StandardMaterial3D: return matte(Color(0.12, 0.11, 0.11), 0.9)
 static func paint(c: Color) -> StandardMaterial3D: return metal(c, 0.3, 0.45)
 
+## 1.1: Blender-made weapon model (assets/models/weapons/<id>.glb, built by tools/blender/build_weapons.py).
+## Adds it under parent, turns shadows off and swaps materials by name (overrides: {"accent": mat, ...}).
+## Returns {node name: Node3D} for the animated groups (Cylinder, Hammer, Pump, Barrels, ...).
+static func model(parent: Node3D, id: String, overrides := {}) -> Dictionary:
+	var scene: PackedScene = load("res://assets/models/weapons/%s.glb" % id)
+	var inst: Node3D = scene.instantiate()
+	inst.name = "Model"
+	parent.add_child(inst)
+	var out := {}
+	for n in inst.find_children("*", "Node3D", true, false):
+		out[str(n.name)] = n
+	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			var key := str(m.resource_name) if m else ""
+			if overrides.has(key):
+				mi.set_surface_override_material(i, overrides[key])
+	return out
+
 static func _add(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot_deg: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

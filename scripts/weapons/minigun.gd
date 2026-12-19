@@ -37,51 +37,15 @@ func _init() -> void:
 	variant_colors = VARIANT_COLORS
 
 func build() -> void:
-	var gm := VM.gunmetal()
-	var st := VM.steel()
-	var dk := VM.dark()
-	var paint := VM.paint(Color(0.55, 0.42, 0.16))
-	# body: motor housing + ammo box + carry handle
-	VM.box(self, Vector3(0.1, 0.11, 0.24), paint, Vector3(0, 0.02, -0.02))
-	VM.box(self, Vector3(0.104, 0.02, 0.2), gm, Vector3(0, 0.085, -0.02))
-	VM.box(self, Vector3(0.09, 0.09, 0.1), dk, Vector3(0, 0.0, 0.13))                 # motor
-	VM.cylz(self, 0.035, 0.05, gm, Vector3(0, 0.0, 0.2), -1.0, 12)
-	VM.box(self, Vector3(0.08, 0.1, 0.12), VM.paint(Color(0.25, 0.3, 0.2)), Vector3(-0.1, -0.04, 0.0))   # ammo box
-	VM.box(self, Vector3(0.02, 0.016, 0.14), dk, Vector3(0, 0.15, -0.02))              # handle
-	for z in [-0.08, 0.04]:
-		VM.box(self, Vector3(0.016, 0.06, 0.016), dk, Vector3(0, 0.12, z))
-	# ammo belt feeding from the box (links)
-	_belt = Node3D.new()
-	add_child(_belt)
-	for i in 7:
-		var a := float(i) / 6.0
-		VM.box(_belt, Vector3(0.03, 0.012, 0.016), VM.glow(Color(0.9, 0.7, 0.3), 0.4),
-			Vector3(-0.07 + a * 0.05, 0.01 + sin(a * PI) * 0.03, -0.04 + a * 0.02))
-	# barrel cluster (spins): 6 barrels + clamps + muzzle ring
-	_barrels = Node3D.new()
-	_barrels.position = Vector3(0, 0.025, -0.16)
-	add_child(_barrels)
-	for i in 6:
-		var a := i * TAU / 6.0
-		VM.cylz(_barrels, 0.011, 0.3, st, Vector3(cos(a), sin(a), 0) * 0.034 + Vector3(0, 0, -0.13), -1.0, 8)
-	VM.cylz(_barrels, 0.014, 0.32, dk, Vector3(0, 0, -0.13), -1.0, 8)
-	for z in [-0.02, -0.16, -0.27]:
-		VM.ringz(_barrels, 0.04, 0.052, gm, Vector3(0, 0, z))
-	# glowing vents along the housing (spin glow)
-	for i in 3:
-		var m := VM.glow(VARIANT_COLORS[0], 0.4)
-		_glow_mats.append(m)
-		VM.box(self, Vector3(0.106, 0.008, 0.03), m, Vector3(0, 0.05 - i * 0.025, -0.08))
-	# overheat kit: radiator fins
-	_heat_kit = Node3D.new()
-	add_child(_heat_kit)
-	for side in [-1, 1]:
-		for i in 5:
-			var hm := VM.glow(Color(1.0, 0.35, 0.05), 0.2)
-			_heat_mats.append(hm)
-			VM.box(_heat_kit, Vector3(0.012, 0.08, 0.02), hm, Vector3(side * 0.058, 0.025, -0.11 + i * 0.03))
-	# grip
-	VM.box(self, Vector3(0.045, 0.12, 0.055), VM.rubber(), Vector3(0, -0.08, 0.09), Vector3(18, 0, 0))
+	# 1.1: Blender model (tools/blender/build_weapons.py)
+	var gm_mat := VM.glow(VARIANT_COLORS[0], 0.4)
+	_glow_mats.append(gm_mat)
+	var hm := VM.glow(Color(1.0, 0.35, 0.05), 0.2)
+	_heat_mats.append(hm)
+	var m := VM.model(self, "minigun", {"accent": gm_mat, "heat": hm, "shell": VM.glow(Color(0.9, 0.7, 0.3), 0.4)})
+	_barrels = m["Barrels"]
+	_belt = m["Belt"]
+	_heat_kit = m["HeatKit"]
 	muzzle = Node3D.new()
 	muzzle.position = Vector3(0, 0.025, -0.47)
 	add_child(muzzle)

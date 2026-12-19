@@ -92,16 +92,13 @@ func run() -> int:
 	await _secs(0.3)
 	w.weapons[0].set_variant(0)
 	await _tap("weapon_1")
-	_check("revolver: 1 again -> MARKSMAN (base variant)", w.revolver_variant == 1)
+	_check("revolver: 1 again stays MARKSMAN without the Sharpshooter card (1.1)", w.revolver_variant == 0)
+	_unlock_card("var_revolver_1")
 	await _tap("weapon_1")
-	_check("revolver: SHARPSHOOTER locked without its card -> back to PIERCER", w.revolver_variant == 0)
-	_unlock_card("var_revolver_2")
-	await _tap("weapon_1")
-	await _tap("weapon_1")
-	_check("revolver: card unlocks SHARPSHOOTER (3rd in the cycle)", w.revolver_variant == 2, w.weapon_label())
+	_check("revolver: card unlocks SHARPSHOOTER (2nd in the cycle)", w.revolver_variant == 1, w.weapon_label())
 	_check("label shows variant", "SHARPSHOOTER" in w.weapon_label())
 	var hs: Dictionary = w.hud_state()
-	_check("hud_state lists variants", hs.get("variants", []).size() == 3 and hs.get("variant", "") == "SHARPSHOOTER")
+	_check("hud_state lists variants", hs.get("variants", []).size() == 2 and hs.get("variant", "") == "SHARPSHOOTER")
 	w._switch_to(1)
 	await _secs(0.3)
 	var v0: int = w.weapons[1].variant
@@ -123,7 +120,7 @@ func run() -> int:
 	# ---------------------------------------------------------------- sharpshooter bounce
 	await _cleanup()
 	await _place(Vector3(-20, 0.1, 25))
-	await _equip(0, 2)
+	await _equip(0, 1)   # 1.1: SHARPSHOOTER is variant 1
 	# husk hidden behind the west wall corner: aim at the side wall so the bounce finds it
 	var h: Node = await _spawn(SPITTER, Vector3(-27, 0.1, 15))
 	var k0 := kills

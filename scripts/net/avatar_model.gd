@@ -349,50 +349,34 @@ func _add_muzzle(id: String, root: Node3D, z: float, y := 0.02, color := Color(1
 	_muzzles[id] = m
 	_flashes[id] = VM.muzzle_flash(root, Vector3(0, y, z), color, 0.12)
 
+## 1.1: the same Blender models as the first-person weapons, at held scale (variant kits hidden;
+## the tint material takes the accent slots and shows the current variant colour).
+const HELD_SCALE := 0.75
+const HELD := {
+	"revolver": {"glb": "revolver", "muzzle": Vector3(0, 0.045, -0.345), "tint": ["accent"], "hide": ["SharpKit"], "flash": Color(1.0, 0.8, 0.4)},
+	"shotgun": {"glb": "shotgun", "muzzle": Vector3(0, 0.05, -0.59), "tint": ["core"], "hide": ["SawKit"], "flash": Color(1.0, 0.8, 0.4)},
+	"minigun": {"glb": "minigun", "muzzle": Vector3(0, 0.025, -0.47), "tint": ["accent"], "hide": ["HeatKit"], "flash": Color(1.0, 0.8, 0.4)},
+	"railcannon": {"glb": "railcannon", "muzzle": Vector3(0, 0.032, -0.6), "tint": ["coil", "core"], "hide": ["TeslaKit"], "flash": Color(0.4, 1.0, 0.8)},
+	"rocket": {"glb": "rocket_launcher", "muzzle": Vector3(0, 0.06, -0.55), "tint": ["band"], "hide": ["BallKit"], "flash": Color(1.0, 0.6, 0.25)},
+}
+
 func _build_weapons() -> void:
-	var gm := VM.gunmetal()
-	var dk := VM.dark()
-	var st := VM.steel()
-	# revolver
-	var r := _new_weapon("revolver")
-	VM.cylz(r, 0.022, 0.22, st, Vector3(0, 0.03, -0.12))
-	VM.cylz(r, 0.045, 0.08, gm, Vector3(0, 0.02, 0.0))
-	VM.box(r, Vector3(0.04, 0.11, 0.06), VM.wood(), Vector3(0, -0.05, 0.06), Vector3(15, 0, 0))
-	VM.box(r, Vector3(0.012, 0.02, 0.03), _tint_mats["revolver"], Vector3(0, 0.06, -0.2))
-	_add_muzzle("revolver", r, -0.24, 0.03)
-	# shotgun
-	var s := _new_weapon("shotgun")
-	VM.cylz(s, 0.026, 0.46, st, Vector3(-0.02, 0.03, -0.18))
-	VM.cylz(s, 0.026, 0.46, st, Vector3(0.02, 0.03, -0.18))
-	VM.box(s, Vector3(0.07, 0.06, 0.14), VM.wood(), Vector3(0, -0.01, -0.14))
-	VM.box(s, Vector3(0.07, 0.08, 0.12), gm, Vector3(0, 0.02, 0.04))
-	VM.box(s, Vector3(0.05, 0.1, 0.16), VM.wood(), Vector3(0, -0.03, 0.16), Vector3(-12, 0, 0))
-	VM.box(s, Vector3(0.03, 0.02, 0.06), _tint_mats["shotgun"], Vector3(0, 0.065, 0.04))
-	_add_muzzle("shotgun", s, -0.42, 0.03)
-	# minigun (0.8.0)
-	var n := _new_weapon("minigun")
-	VM.box(n, Vector3(0.1, 0.11, 0.24), gm, Vector3(0, 0.02, -0.02))
-	for i in 6:
-		var a := i * TAU / 6.0
-		VM.cylz(n, 0.011, 0.3, st, Vector3(cos(a) * 0.034, 0.025 + sin(a) * 0.034, -0.27))
-	VM.box(n, Vector3(0.08, 0.1, 0.12), dk, Vector3(-0.1, -0.04, 0.0))     # ammo box
-	VM.box(n, Vector3(0.02, 0.06, 0.12), _tint_mats["minigun"], Vector3(0.055, 0.03, -0.02))
-	_add_muzzle("minigun", n, -0.45, 0.025, Color(1.0, 0.8, 0.4))
-	# railcannon
-	var rc := _new_weapon("railcannon")
-	VM.box(rc, Vector3(0.08, 0.09, 0.5), gm, Vector3(0, 0.02, -0.15))
-	for i in 3:
-		VM.ringz(rc, 0.045, 0.06, _tint_mats["railcannon"], Vector3(0, 0.02, -0.08 - i * 0.12))
-	VM.box(rc, Vector3(0.05, 0.11, 0.12), dk, Vector3(0, -0.05, 0.08))
-	_add_muzzle("railcannon", rc, -0.42, 0.02, Color(0.4, 1.0, 0.8))
-	# rocket launcher
-	var rl := _new_weapon("rocket")
-	VM.cylz(rl, 0.065, 0.55, VM.paint(Color(0.3, 0.32, 0.28)), Vector3(0, 0.05, -0.1))
-	VM.ringz(rl, 0.06, 0.075, dk, Vector3(0, 0.05, -0.37))
-	VM.ringz(rl, 0.06, 0.075, dk, Vector3(0, 0.05, 0.17))
-	VM.box(rl, Vector3(0.05, 0.1, 0.08), dk, Vector3(0, -0.04, -0.02))
-	VM.box(rl, Vector3(0.03, 0.03, 0.12), _tint_mats["rocket"], Vector3(0, 0.13, -0.05))
-	_add_muzzle("rocket", rl, -0.4, 0.05, Color(1.0, 0.6, 0.25))
+	for id in HELD:
+		var d: Dictionary = HELD[id]
+		var root := _new_weapon(id)
+		var holder := Node3D.new()
+		holder.scale = Vector3.ONE * HELD_SCALE
+		root.add_child(holder)
+		var ov := {"meter": VM.glow(Color(0.4, 1.0, 0.9), 2.0), "lens": VM.glow(Color(0.4, 1.0, 0.9), 2.0),
+			"lamp_red": VM.glow(Color(1.0, 0.3, 0.2), 2.0), "shell": VM.metal(Color(0.9, 0.68, 0.3), 0.7, 0.3)}
+		for slot in d["tint"]:
+			ov[slot] = _tint_mats[id]
+		var parts := VM.model(holder, d["glb"], ov)
+		for h in d["hide"]:
+			if parts.has(h):
+				parts[h].visible = false
+		var mz: Vector3 = d["muzzle"] * HELD_SCALE
+		_add_muzzle(id, root, mz.z, mz.y, d["flash"])
 
 func _set_weapon(id: String, variant: int) -> void:
 	if not _weapons.has(id):

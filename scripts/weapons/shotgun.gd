@@ -27,64 +27,18 @@ func _init() -> void:
 	variant_colors = VARIANT_COLORS
 
 func build() -> void:
-	var gm := VM.gunmetal()
-	var st := VM.steel()
-	var dk := VM.dark()
-	var poly := VM.matte(Color(0.2, 0.19, 0.18), 0.7)
-	# barrel + magazine tube
-	VM.cylz(self, 0.026, 0.56, st, Vector3(0, 0.05, -0.3))
-	VM.cylz(self, 0.02, 0.42, gm, Vector3(0, 0.005, -0.24))
-	VM.ringz(self, 0.022, 0.032, dk, Vector3(0, 0.05, -0.575))          # muzzle ring
-	VM.ringz(self, 0.016, 0.024, dk, Vector3(0, 0.005, -0.45))          # mag cap
-	VM.box(self, Vector3(0.018, 0.04, 0.04), gm, Vector3(0, 0.028, -0.44))  # barrel clamp
-	VM.sphere(self, 0.006, VM.brass(), Vector3(0, 0.08, -0.56))         # bead
-	# heat shield with vents
-	VM.box(self, Vector3(0.05, 0.018, 0.32), gm, Vector3(0, 0.08, -0.3))
-	for i in 5:
-		VM.box(self, Vector3(0.052, 0.01, 0.025), dk, Vector3(0, 0.083, -0.18 - i * 0.055))
-	# pump (slides)
-	_pump = Node3D.new()
-	_pump.position = Vector3(0, 0.005, -0.27)
-	add_child(_pump)
-	VM.cylz(_pump, 0.034, 0.16, poly, Vector3.ZERO, -1.0, 16)
-	for i in 4:
-		VM.ringz(_pump, 0.03, 0.038, dk, Vector3(0, 0, -0.055 + i * 0.037))
-	# receiver
-	VM.box(self, Vector3(0.068, 0.1, 0.2), gm, Vector3(0, 0.03, -0.01))
-	VM.box(self, Vector3(0.072, 0.03, 0.17), dk, Vector3(0, 0.07, -0.01))        # top cover
-	VM.box(self, Vector3(0.071, 0.04, 0.07), dk, Vector3(0.0, 0.035, -0.02))     # ejection port frame
+	# 1.1: Blender model (tools/blender/build_weapons.py)
 	_core_light = VM.glow(Color(0.3, 1.0, 0.4), 3.0)
-	_core_box = VM.box(self, Vector3(0.074, 0.022, 0.05), _core_light, Vector3(0, 0.035, -0.02))
-	VM.cylx(self, 0.008, 0.074, st, Vector3(0, -0.005, 0.06))                    # pin
-	VM.cylx(self, 0.008, 0.074, st, Vector3(0, -0.005, -0.07))
-	# trigger + guard + grip
-	var guard := VM.ringz(self, 0.026, 0.033, gm, Vector3(0, -0.04, 0.05))
-	guard.rotation_degrees = Vector3(0, 90, 0)
-	VM.box(self, Vector3(0.01, 0.035, 0.012), st, Vector3(0, -0.035, 0.05), Vector3(-15, 0, 0))
-	var grip := VM.box(self, Vector3(0.045, 0.12, 0.055), poly, Vector3(0, -0.08, 0.12), Vector3(22, 0, 0))
-	grip.name = "Grip"
-	# stock (skeletal)
-	VM.box(self, Vector3(0.03, 0.03, 0.2), gm, Vector3(0, 0.04, 0.19))
-	VM.box(self, Vector3(0.03, 0.03, 0.22), gm, Vector3(0, -0.04, 0.2), Vector3(-12, 0, 0))
-	VM.box(self, Vector3(0.05, 0.14, 0.03), VM.rubber(), Vector3(0, -0.005, 0.31))
+	var m := VM.model(self, "shotgun", {"core": _core_light, "saw_glow": VM.glow(VARIANT_COLORS[1], 1.8),
+		"shell": VM.metal(Color(0.9, 0.68, 0.3), 0.7, 0.3)})
+	_pump = m["Pump"]
+	_core_box = m["CoreBox"]
+	_saw_kit = m["SawKit"]
+	_saw_disc = m["SawDisc"]
+	_saw_disc.rotation_degrees = Vector3(0, 0, 90)   # the disc is modelled flat
 	muzzle = Node3D.new()
 	muzzle.position = Vector3(0, 0.05, -0.59)
 	add_child(muzzle)
-	# sawblade launcher kit: under-barrel spindle with a spinning blade + orange guard
-	_saw_kit = Node3D.new()
-	add_child(_saw_kit)
-	var orange := VM.glow(VARIANT_COLORS[1], 1.8)
-	VM.box(_saw_kit, Vector3(0.05, 0.03, 0.18), VM.dark(), Vector3(0, -0.035, -0.2))
-	_saw_disc = Node3D.new()
-	_saw_disc.position = Vector3(0, -0.055, -0.33)
-	_saw_kit.add_child(_saw_disc)
-	_saw_disc.rotation_degrees = Vector3(0, 0, 90)
-	VM.cyly(_saw_disc, 0.06, 0.008, VM.steel(), Vector3.ZERO, 20)
-	for i in 8:
-		var a := i * TAU / 8.0
-		VM.box(_saw_disc, Vector3(0.018, 0.009, 0.018), VM.steel(), Vector3(cos(a), 0, sin(a)) * 0.064, Vector3(0, rad_to_deg(-a) + 45, 0))
-	VM.cyly(_saw_disc, 0.018, 0.014, orange, Vector3.ZERO, 10)
-	VM.box(_saw_kit, Vector3(0.074, 0.022, 0.05), orange, Vector3(0, 0.035, -0.02))
 	on_variant_changed()
 
 func on_variant_changed() -> void:
