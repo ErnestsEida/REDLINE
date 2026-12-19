@@ -21,9 +21,11 @@ const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd
 	"res://scripts/maps/jungle_temple.gd", "res://scripts/maps/metro_terminal.gd", "res://scripts/maps/red_canyon.gd",
 	"res://scripts/maps/orbital_hangar.gd"]
 const MAIN_SCENE := "res://scenes/main.tscn"
-## 1.6.0 megaboss: these rounds are fought alone in the megaboss arena (later 25, 50, 75, 100).
-const MEGABOSS_ROUNDS := [25]
-const MEGABOSS_MAP := "res://scripts/maps/the_maw.gd"
+## 1.6.0/1.7.0 megabosses: every 25th round is fought alone in that megaboss's own arena
+## (25 Abaddon, 50 Seraph-9, 75 Xal'Thuun, 100 the Maw; then they cycle). See EnemyRegistry.MEGABOSSES.
+const MEGABOSS_EVERY := 25
+const MEGABOSS_ROUNDS := [25, 50, 75, 100]   # the first cycle (docs / tests)
+const MEGABOSS_MAP := "res://scripts/maps/the_maw.gd"   # Abaddon's arena (kept for older callers)
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const PRACTICE_MAP := "res://scripts/run/practice_map.gd"
 
@@ -94,13 +96,21 @@ func map_paths() -> Array:
 	return out
 
 static func is_megaboss_round(n: int) -> bool:
-	return n in MEGABOSS_ROUNDS
+	return n > 0 and n % MEGABOSS_EVERY == 0
+
+## The megaboss round of the current boss stage (entering it: round + 1; during / after it: round).
+func megaboss_round() -> int:
+	return round if is_megaboss_round(round) else round + 1
+
+func megaboss_map() -> String:
+	var mb := EnemyRegistry.megaboss_for_round(megaboss_round())
+	return str(mb.get("map", MEGABOSS_MAP))
 
 func current_map_path() -> String:
 	if practice and ResourceLoader.exists(PRACTICE_MAP):
 		return PRACTICE_MAP
-	if boss_stage and ResourceLoader.exists(MEGABOSS_MAP):
-		return MEGABOSS_MAP
+	if boss_stage and ResourceLoader.exists(megaboss_map()):
+		return megaboss_map()
 	var order := map_order(loop)
 	return order[map_index % order.size()]
 
@@ -183,10 +193,14 @@ func start_new_run(opts: Dictionary = {}) -> void:
 	daily = bool(opts.get("daily", false))
 	practice = false
 	reset_state()
-	if "--megaboss" in OS.get_cmdline_user_args() and not daily:
+	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--megaboss")) and not daily:
 		# 1.6.0 dev/preview: start a solo run straight at the megaboss (round 25, no upgrades)
-		round = MEGABOSS_ROUNDS[0] - 1
-		map_index = 4
+		var which := 0   # --megaboss (Abaddon) / --megaboss=2..4
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--megaboss="):
+				which = clampi(int(a.substr(11)) - 1, 0, 3)
+		round = MEGABOSS_ROUNDS[which] - 1
+		map_index = (round / 5) % maxi(map_paths().size(), 1)
 		boss_stage = true
 	_change_scene(MAIN_SCENE)
 
@@ -353,7 +367,7 @@ func _next_map_local() -> void:
 ## Where the portal leads. 1.6.0: the portal before a megaboss round goes to the megaboss arena (same map
 ## index, boss_stage); the one after it moves on to the next map.
 func advance_map_state() -> void:
-	if not boss_stage and is_megaboss_round(round + 1) and ResourceLoader.exists(MEGABOSS_MAP):
+	if not boss_stage and is_megaboss_round(round + 1) and ResourceLoader.exists(megaboss_map()):
 		boss_stage = true
 		return
 	boss_stage = false

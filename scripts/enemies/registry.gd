@@ -80,19 +80,23 @@ static func boss_for_round(n: int) -> Dictionary:
 	var list := bosses_available()
 	if list.is_empty():
 		return {}
-	var skipped := 0   # megaboss rounds don't use up a slot in the cycle
-	for m in Run.MEGABOSS_ROUNDS:
-		if m < n:
-			skipped += 1
+	var skipped := (n - 1) / Run.MEGABOSS_EVERY   # megaboss rounds don't use up a slot in the cycle
 	return list[(n / 5 - 1 - skipped) % list.size()]
 
 ## 1.6.0 megabosses (one per megaboss round, cycling).
 const MEGABOSSES := [
-	{"id": "abaddon", "path": "res://scripts/enemies/megaboss/abaddon.gd", "name": "ABADDON, THE HOLLOW TITAN"},
+	{"id": "abaddon", "path": "res://scripts/enemies/megaboss/abaddon.gd", "name": "ABADDON, THE HOLLOW TITAN",
+		"map": "res://scripts/maps/the_maw.gd"},
+	{"id": "seraph", "path": "res://scripts/enemies/megaboss/seraph.gd", "name": "SERAPH-9, THE IRON ANGEL",
+		"map": "res://scripts/maps/the_halo.gd"},
+	{"id": "xalthuun", "path": "res://scripts/enemies/megaboss/xalthuun.gd", "name": "XAL'THUUN, THE SERPENT GOD",
+		"map": "res://scripts/maps/sunken_sanctum.gd"},
+	{"id": "maw", "path": "res://scripts/enemies/megaboss/maw.gd", "name": "THE MAW, THAT WHICH SWALLOWS",
+		"map": "res://scripts/maps/the_throat.gd"},
 ]
 
 static func megaboss_for_round(n: int) -> Dictionary:
 	if not Run.is_megaboss_round(n):
 		return {}
-	var idx := Run.MEGABOSS_ROUNDS.find(n)
-	return MEGABOSSES[maxi(idx, 0) % MEGABOSSES.size()]
+	var mb: Dictionary = MEGABOSSES[(n / Run.MEGABOSS_EVERY - 1) % MEGABOSSES.size()]
+	return mb if ResourceLoader.exists(mb["path"]) else MEGABOSSES[0]

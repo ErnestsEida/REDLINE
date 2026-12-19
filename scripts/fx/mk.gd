@@ -6,6 +6,7 @@ const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4
 const LAYER_HITBOX := 8
 const LAYER_DEBRIS := 16
+const LAYER_BARRIER := 32   # 1.7.0: walls that only stop bodies (players / enemies), not shots or sight
 
 static var _mat_cache := {}
 

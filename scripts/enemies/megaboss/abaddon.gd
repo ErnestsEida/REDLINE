@@ -1,4 +1,4 @@
-extends BossBase
+extends MegabossBase
 ## MEGABOSS (1.6.0): ABADDON, THE HOLLOW TITAN. Round 25 in its own arena (THE MAW). Never a regular boss,
 ## never a rotation boss. A ~55 m titan standing in the abyss in the middle of the ring arena. Its model is
 ## built in Blender (tools/blender/build_megaboss.py -> assets/models/bosses/abaddon.glb) and posed here
@@ -57,11 +57,9 @@ const APOC_WIND := 4.0
 
 var hand_hp := [0.0, 0.0]
 var hand_broken := [false, false]
-var parts: Array = []
 var _cores := [null, null]
 var _heart: Node = null
 
-var _p := {}                    # current attack params (mirrored to puppets via _net_params)
 var _next_hand := 0
 var _slam_cd := 1.0
 var _sweep_cd := 7.0
@@ -72,13 +70,9 @@ var _apoc_cd := 8.0
 var _pylons_due := -1.0
 var _fall_due := false
 var _attacks := 0
-var _hit_t := {}                # player -> last tick time (sweep / beam)
 var _beam_pt := Vector3.ZERO
-var _yaw_goal := 0.0
 
 # rig
-var _model: Node3D
-var _n := {}                    # node name -> Node3D
 var _torso: Node3D
 var _head: Node3D
 var _jaw: Node3D
@@ -91,7 +85,6 @@ var _wrist := [Vector3.ZERO, Vector3.ZERO]
 var _wrist_init := false
 var _lean := 0.0
 var _rise := -48.0
-var _mats := {}
 var _beam_mesh: MeshInstance3D
 var _beam_mat: StandardMaterial3D
 var _apoc_orb: MeshInstance3D
@@ -132,12 +125,6 @@ func _ready() -> void:
 		Events.hud_message.emit("ABADDON, THE HOLLOW TITAN\nRISES FROM THE MAW", 4.0)
 	if player:
 		player.add_trauma(0.6)
-
-func knock_scale() -> float:
-	return 0.0
-
-func _should_face_player() -> bool:
-	return false
 
 # ------------------------------------------------------------------ model
 func _build_visual(_bm: StandardMaterial3D, _hm: StandardMaterial3D) -> void:
@@ -219,9 +206,6 @@ func head_position() -> Vector3:   # coins / aim helpers
 func _local(v: Vector3) -> Vector3:
 	return global_transform * v
 
-func _floor_at(p: Vector3) -> Vector3:
-	return Vector3(p.x, 0.0, p.z)
-
 ## Clamp a point onto the walkable ring.
 func _on_ring(p: Vector3, inner := RING_IN, outer := RING_OUT) -> Vector3:
 	var f := Vector2(p.x, p.z)
@@ -232,36 +216,12 @@ func _on_ring(p: Vector3, inner := RING_IN, outer := RING_OUT) -> Vector3:
 func _ring_at(r: float, ang: float) -> Vector3:
 	return Vector3(sin(ang) * r, 0.0, cos(ang) * r)
 
-func _pick_target() -> Node:
-	var list := EnemyNet.players_alive()
-	if list.is_empty():
-		return player
-	return list[randi() % list.size()]
-
-func _set_params(d: Dictionary) -> void:
-	_p = d
-	EnemyNet.event(self, "_net_params", [d])
-
-func _net_params(d: Dictionary) -> void:
-	_p = d
-
-func _hurt_tick(pl: Node, every: float) -> bool:
-	var now := Time.get_ticks_msec() * 0.001
-	if now - float(_hit_t.get(pl, -9.0)) < every:
-		return false
-	_hit_t[pl] = now
-	return true
-
 # ------------------------------------------------------------------ parts (every peer)
-func on_part_added(p: Node) -> void:
-	parts.append(p)
+func _part_added(p: Node) -> void:
 	if p.enemy_id == "abaddon_heart":
 		_heart = p
 
-func on_part_destroyed(p: Node, _info: Dictionary) -> void:
-	parts.erase(p)
-	if net_puppet:
-		return
+func _part_destroyed(p: Node, _info: Dictionary) -> void:
 	match str(p.enemy_id):
 		"abaddon_core":
 			var i: int = p.hand
@@ -271,7 +231,7 @@ func on_part_destroyed(p: Node, _info: Dictionary) -> void:
 			EnemyNet.event(self, "_net_hand_broken", [i])
 			_net_hand_broken(i)
 			if hand_broken[0] and hand_broken[1] and phase == 1:
-				_go_phase.call_deferred(2)
+				go_phase.call_deferred(2)
 		"abaddon_pylon":
 			if _pylons_alive() == 0 and phase >= 2:
 				_fall_due = true
@@ -281,32 +241,9 @@ func _pylons_alive() -> int:
 	return parts.filter(func(x): return is_instance_valid(x) and not x.dead and x.enemy_id == "abaddon_pylon").size()
 
 ## Damage from a core / heart (host).
-func apply_part_damage(_p_node: Node, amount: float, info: Dictionary) -> void:
-	if dead or net_puppet:
-		return
-	hp -= amount
-	_flash = 1.0
+func _after_part_damage() -> void:
 	if phase == 2 and hp <= max_hp * 0.25:
-		_go_phase.call_deferred(3)
-	if hp <= 0.0:
-		hp = 0.0
-		die(info)
-
-func _spawn_part(script: Script, pos: Vector3, hp_units: float) -> Node:
-	var scene := get_tree().current_scene
-	if not scene.has_method("spawn_enemy"):
-		return null
-	var e: Node = script.new()
-	e.max_hp = hp_units / maxf(Tuning.enemy_hp_mult, 0.001)
-	e.titan = self
-	e.position = pos
-	scene.add_child(e)
-	return e
-
-func _retire_part(p: Node) -> void:
-	if p != null and is_instance_valid(p) and not p.dead:
-		parts.erase(p)
-		p.retire()
+		go_phase.call_deferred(3)
 
 func _net_hand_broken(i: int) -> void:
 	hand_broken[i] = true
@@ -322,16 +259,15 @@ func _net_hand_broken(i: int) -> void:
 			Game.player.add_trauma(0.5)
 
 # ------------------------------------------------------------------ phases
-func _go_phase(n: int) -> void:
+func go_phase(n: int) -> void:
 	if dead or phase >= n:
 		return
-	phase = n
 	for i in 2:
-		_retire_part(_cores[i])
+		retire_part(_cores[i])
 		_cores[i] = null
-	_retire_part(_heart)
+	retire_part(_heart)
 	_heart = null
-	_enter_phase(n)
+	super.go_phase(n)
 
 func _phase_fx(n: int) -> void:
 	super._phase_fx(n)
@@ -346,7 +282,7 @@ func _on_phase(n: int) -> void:
 		_apoc_cd = 3.0
 	for pl in parts.duplicate():
 		if is_instance_valid(pl) and pl.enemy_id == "abaddon_pylon":
-			_retire_part(pl)
+			retire_part(pl)
 
 func _raise_pylons() -> void:
 	var count := 4 if phase == 2 else 3
@@ -354,7 +290,7 @@ func _raise_pylons() -> void:
 	for k in count:
 		var a := off + TAU * k / count
 		var pos := _ring_at(40.0, a)
-		_spawn_part(PYLON, pos, 22.0 * Tuning.enemy_hp_mult * (1.0 if phase == 2 else 1.3))
+		spawn_part(PYLON, pos, 22.0 * Tuning.enemy_hp_mult * (1.0 if phase == 2 else 1.3))
 		EnemyNet.event(self, "_pylon_fx", [pos])
 		_pylon_fx(pos)
 	Events.hud_message.emit("PYLONS RISE - BREAK THE CHAINS", 2.0)
@@ -440,7 +376,7 @@ func _boss_ai(delta: float, _to_p: Vector3, _dist: float) -> Vector3:
 				_set_state("fallen")
 		"fallen":
 			if state_time >= (FALLEN_T if phase == 2 else FALLEN_T - 2.0):
-				_retire_part(_heart)
+				retire_part(_heart)
 				_heart = null
 				_set_state("rise")
 				bsnd("boss_roar", 4.0, "", true)
@@ -509,7 +445,7 @@ func _start_slam() -> void:
 	var d := tp - global_position
 	_yaw_goal = atan2(-d.x, -d.z) + (0.25 if i == 1 else -0.25)   # turn so the slamming arm is in front
 	var dir := Vector3(d.x, 0, d.z).normalized()
-	_set_params({"hand": i, "target": tp, "dir": dir})
+	set_params({"hand": i, "target": tp, "dir": dir})
 	ground_marker(tp + dir * 2.0, SLAM_RADIUS, atk(SLAM_RAISE) + SLAM_HIT, Color(1.0, 0.25, 0.05))
 	_set_state("slam_raise")
 	bsnd("boss_roar", 0.0, "windup", true)
@@ -523,23 +459,10 @@ func _slam_impact() -> void:
 	EnemyNet.event(self, "_impact_fx", [c, 1.0])
 	_impact_fx(c, 1.0)
 
-func _impact_fx(c: Vector3, size: float) -> void:
-	var scene := get_tree().current_scene
-	Mk.burst(scene, c + Vector3.UP * 0.5, Color(0.25, 0.2, 0.2), int(60 * size), 16.0 * size, 0.35, 1.2, Vector3.UP, 70.0, -14.0)
-	Mk.burst(scene, c + Vector3.UP * 0.5, Color(1.0, 0.4, 0.1), int(30 * size), 12.0 * size, 0.15, 0.6, Vector3.UP, 90.0, -8.0)
-	Mk.flash_light(scene, c + Vector3.UP * 2.0, Color(1.0, 0.5, 0.2), 8.0, 26.0 * size, 0.3)
-	if Sfx.has_sound("boss_slam"):
-		Sfx.play_at("boss_slam", c, 6.0)
-	elif Sfx.has_sound("brute_slam"):
-		Sfx.play_at("brute_slam", c, 6.0)
-	var lp: Node = Game.player
-	if lp and is_instance_valid(lp):
-		lp.add_trauma(clampf(1.0 - lp.global_position.distance_to(c) / 60.0, 0.15, 0.8) * size)
-
 func _spawn_core(i: int) -> void:
-	_retire_part(_cores[i])
+	retire_part(_cores[i])
 	var pos := core_point(i) - Vector3.UP * 1.3
-	var core: Node = _spawn_part(CORE, pos, hand_hp[i])
+	var core: Node = spawn_part(CORE, pos, hand_hp[i])
 	if core:
 		core.hand = i
 		_cores[i] = core
@@ -550,11 +473,8 @@ func _lift_core(i: int) -> void:
 	var c: Node = _cores[i]
 	if c != null and is_instance_valid(c) and not c.dead:
 		hand_hp[i] = c.hp
-	_retire_part(c)
+	retire_part(c)
 	_cores[i] = null
-
-func _net_msg(text: String, time: float) -> void:
-	Events.hud_message.emit(text, time)
 
 ## Palm sweep along an arc of the ring through the target.
 func _start_sweep() -> void:
@@ -570,7 +490,7 @@ func _start_sweep() -> void:
 	var a0 := ang - span * (1.0 if i == 1 else -1.0)
 	var a1 := ang + span * (1.0 if i == 1 else -1.0)
 	_yaw_goal = atan2(-tp.x, -tp.z)
-	_set_params({"hand": i, "r": r, "a0": a0, "a1": a1})
+	set_params({"hand": i, "r": r, "a0": a0, "a1": a1})
 	for k in 9:   # telegraph along the arc
 		var a := lerpf(a0, a1, k / 8.0)
 		ground_marker(_ring_at(r, a), 4.5, atk(SWEEP_WIND) + k * SWEEP_T / 8.0, Color(1.0, 0.4, 0.05))
@@ -586,7 +506,7 @@ func _sweep_tick() -> void:
 	var tang := (_ring_at(float(_p["r"]), float(_p["a1"])) - _ring_at(float(_p["r"]), float(_p["a0"]))).normalized()
 	for pl in EnemyNet.players_alive():
 		var d: Vector3 = pl.global_position - c
-		if Vector2(d.x, d.z).length() < 6.5 and d.y < 2.4 and _hurt_tick(pl, 1.0):
+		if Vector2(d.x, d.z).length() < 6.5 and d.y < 2.4 and hurt_tick(pl, 1.0):
 			EnemyNet.hurt(self, pl, SWEEP_DAMAGE, "abaddon")
 			pl.add_impulse(tang * 22.0 + Vector3.UP * 8.0)
 	if int(state_time * 20.0) % 3 == 0:
@@ -643,7 +563,7 @@ func _beam_tick() -> void:
 		var c: Vector3 = pl.global_position + Vector3.UP * 0.9
 		var seg := end - from
 		var t := clampf((c - from).dot(seg) / seg.length_squared(), 0.0, 1.0)
-		if (from + seg * t).distance_to(c) < 1.6 and _hurt_tick(pl, 0.25):
+		if (from + seg * t).distance_to(c) < 1.6 and hurt_tick(pl, 0.25):
 			EnemyNet.hurt(self, pl, BEAM_DAMAGE, "abaddon")
 
 ## Minions (cap 10 alive besides the titan's parts).
@@ -671,7 +591,7 @@ func _start_fall() -> void:
 	rotation.y = _yaw_goal   # the fall commits to a direction
 	var fwd := -global_basis.z
 	var fp := Vector3(fwd.x, 0, fwd.z).normalized() * 31.0
-	_set_params({"fall": fp})
+	set_params({"fall": fp})
 	ground_marker(fp, 11.0, FALL_WIND + FALL_T, Color(1.0, 0.1, 0.05))
 	_set_state("fall_wind")
 	bsnd("boss_roar", 8.0, "", true)
@@ -689,9 +609,9 @@ func _fall_impact() -> void:
 func _spawn_heart() -> void:
 	if dead or state != "fallen":
 		return
-	_retire_part(_heart)
+	retire_part(_heart)
 	var pos := mouth_point() - Vector3.UP * 2.5
-	_heart = _spawn_part(HEART, pos, hp)
+	_heart = spawn_part(HEART, pos, hp)
 	Events.hud_message.emit("THE HEART IS EXPOSED - STRIKE NOW!", 2.5)
 	EnemyNet.event(self, "_net_msg", ["THE HEART IS EXPOSED - STRIKE NOW!", 2.5])
 
@@ -716,11 +636,6 @@ func _apoc_fx(from: Vector3) -> void:
 		Game.player.add_trauma(0.9)
 
 # ------------------------------------------------------------------ puppets
-func net_extra(d: Dictionary) -> void:
-	EnemyNet.apply_target(self, d)
-	if d.has("bp"):
-		_beam_pt = d["bp"]
-
 # ------------------------------------------------------------------ posing (every peer)
 func _animate(delta: float) -> void:
 	if _torso == null:
@@ -941,43 +856,10 @@ func _update_apoc() -> void:
 		_apoc_mat.albedo_color.a = 0.4 + k * 0.5
 
 # ------------------------------------------------------------------ death
-func die(info: Dictionary) -> void:
-	if dead:
-		return
-	for p in parts.duplicate():
-		_retire_part(p)
-	parts.clear()
-	# the body stays behind and sinks into the abyss (the node itself is freed by EnemyBase.die)
-	if _model != null and is_instance_valid(_model):
-		var scene := get_tree().current_scene
-		var xf := _model.global_transform
-		visual.remove_child(_model)
-		scene.add_child(_model)
-		_model.global_transform = xf
-		if _beam_mesh:
-			_beam_mesh.visible = false
-		_death_sequence(_model)
-	# reward: everyone is healed and paid
-	if Game.player and is_instance_valid(Game.player) and not Game.player.dead:
-		Game.player.heal(9999.0)
-	Run.style_points += 1500.0
-	Events.hud_message.emit("ABADDON HAS FALLEN\n+1500 STYLE  ·  FULLY HEALED", 5.0)
-	super.die(info)
+func _net_extra(d: Dictionary) -> void:
+	if d.has("bp"):
+		_beam_pt = d["bp"]
 
-func _death_sequence(m: Node3D) -> void:
-	var scene := get_tree().current_scene
-	var tw := m.create_tween()
-	for k in 6:
-		tw.tween_callback(func():
-			if not is_instance_valid(m):
-				return
-			var p := m.global_position + Vector3(randf_range(-14, 14), randf_range(10, 40), randf_range(-8, 8))
-			Mk.burst(scene, p, Color(1.0, 0.45, 0.1), 50, 18.0, 0.3, 1.2, Vector3.UP, 180.0, -10.0)
-			Mk.flash_light(scene, p, Color(1.0, 0.5, 0.2), 12.0, 50.0, 0.4)
-			if Sfx.has_sound("explosion"):
-				Sfx.play_at("explosion", p, 6.0)
-			if Game.player:
-				Game.player.add_trauma(0.4))
-		tw.tween_interval(0.45)
-	tw.tween_property(m, "position:y", m.position.y - 80.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(m.queue_free)
+func _on_model_detached() -> void:
+	if _beam_mesh:
+		_beam_mesh.visible = false

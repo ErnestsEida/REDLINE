@@ -5,6 +5,8 @@ extends EnemyBase
 
 var titan: Node = null
 var forwards := true          # core / heart: damage also hurts the titan
+var anchor: Node3D = null     # 1.7.0: follows a node of the megaboss model (flying bosses)
+var anchor_off := Vector3.ZERO
 var _glow_mat: StandardMaterial3D
 var _t := 0.0
 
@@ -22,6 +24,11 @@ func _ready() -> void:
 			break
 	if titan != null and titan.has_method("on_part_added"):
 		titan.on_part_added(self)
+	if anchor == null and titan != null and titan.has_method("anchor_for"):
+		var a: Array = titan.anchor_for(self)   # co-op puppets: the titan names the nearest anchor
+		if a.size() == 2:
+			anchor = a[0]
+			anchor_off = a[1]
 
 func knock_scale() -> float:
 	return 0.0
@@ -42,6 +49,11 @@ func take_damage(info: Dictionary) -> void:
 	var lost := before - maxf(hp, 0.0)
 	if lost > 0.0:
 		titan.apply_part_damage(self, lost, info)
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if anchor != null and is_instance_valid(anchor):
+		global_position = anchor.global_transform * anchor_off
 
 func _animate(delta: float) -> void:
 	_t += delta

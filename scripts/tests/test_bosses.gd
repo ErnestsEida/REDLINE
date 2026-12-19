@@ -188,8 +188,8 @@ func _test_director() -> void:
 	d.queue.clear()
 	await _cleanup()
 	# 1.5.0: 10 bosses cycle; beaten bosses join the regular rotation
-	_check("10 bosses in the cycle", EnemyRegistry.bosses_available().size() == 10 and EnemyRegistry.boss_for_round(50)["id"] == "archon"
-		and EnemyRegistry.boss_for_round(55)["id"] == "tempest" and EnemyRegistry.boss_for_round(60)["id"] == "mirror")   # (round 25 = megaboss)
+	_check("10 bosses in the cycle", EnemyRegistry.bosses_available().size() == 10 and EnemyRegistry.boss_for_round(55)["id"] == "archon"
+		and EnemyRegistry.boss_for_round(60)["id"] == "tempest" and EnemyRegistry.boss_for_round(65)["id"] == "mirror")   # (25, 50 = megabosses)
 	Run.defeated_bosses.clear()
 	_check("no returning bosses before any were beaten", d.rotation_bosses(30).is_empty())
 	Run.defeated_bosses["broodmother"] = 20

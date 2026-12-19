@@ -79,7 +79,7 @@ const NET_DELAY := 0.1
 func _ready() -> void:
 	add_to_group("enemy")
 	collision_layer = Mk.LAYER_ENEMY
-	collision_mask = Mk.LAYER_WORLD
+	collision_mask = Mk.LAYER_WORLD | Mk.LAYER_BARRIER
 	floor_max_angle = deg_to_rad(50.0)
 	# size scaling applies to collision + hitboxes + visual
 	body_height *= size_mult

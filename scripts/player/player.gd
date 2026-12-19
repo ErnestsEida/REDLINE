@@ -106,7 +106,7 @@ func _ready() -> void:
 	Game.player = self
 	Events.player_punched.connect(func(_a, _h): _net_punch_count += 1)
 	collision_layer = Mk.LAYER_PLAYER
-	collision_mask = Mk.LAYER_WORLD
+	collision_mask = Mk.LAYER_WORLD | Mk.LAYER_BARRIER
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.35
 	floor_constant_speed = true

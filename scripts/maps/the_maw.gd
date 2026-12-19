@@ -80,11 +80,11 @@ func build() -> void:
 	for i in SEGS:
 		var a := TAU * i / SEGS
 		var c_in := 2.0 * RI * sin(PI / SEGS) + 0.8
-		var w_in := invisible_box(ring_pos(RI - 0.2, a, LID * 0.5), Vector3(c_in, LID, 1.0))
+		var w_in := barrier_box(ring_pos(RI - 0.2, a, LID * 0.5), Vector3(c_in, LID, 1.0))
 		w_in.rotation.y = a
-		var w_out := invisible_box(ring_pos(RO + 0.6, a, LID * 0.5), Vector3(chord + 0.6, LID, 1.0))
+		var w_out := barrier_box(ring_pos(RO + 0.6, a, LID * 0.5), Vector3(chord + 0.6, LID, 1.0))
 		w_out.rotation.y = a
-	invisible_box(Vector3(0, LID + 0.5, 0), Vector3(RO * 2 + 10, 1, RO * 2 + 10))
+	barrier_box(Vector3(0, LID + 0.5, 0), Vector3(RO * 2 + 10, 1, RO * 2 + 10))
 	_build_monoliths()
 	_build_decor()
 

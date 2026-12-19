@@ -306,6 +306,13 @@ func invisible_box(pos: Vector3, size: Vector3, parent: Node = null) -> StaticBo
 			c.free()
 	return sb
 
+## 1.7.0: invisible wall that stops players / enemies but not bullets, projectiles or line of sight
+## (megaboss arenas: the boss stands outside it).
+func barrier_box(pos: Vector3, size: Vector3) -> StaticBody3D:
+	var sb := invisible_box(pos, size)
+	sb.collision_layer = Mk.LAYER_BARRIER
+	return sb
+
 ## Ramp rising along `dir` from `low_end` (bottom-center of the low edge).
 func ramp(low_end: Vector3, dir: Vector3, length: float, height: float, width: float, material: Material = null) -> void:
 	var angle := atan2(height, length)

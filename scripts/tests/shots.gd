@@ -111,6 +111,10 @@ func _run() -> void:
 		await _shot("power_hellfire")
 		get_tree().quit()
 		return
+	if "--megashots2" in OS.get_cmdline_user_args():
+		await _mega_shots2(p)
+		get_tree().quit()
+		return
 	if "--megashots" in OS.get_cmdline_user_args():
 		await _mega_shots(p)
 		get_tree().quit()
@@ -309,3 +313,84 @@ func _mega_shots(p: Node) -> void:
 		p.look_at_point(t.global_position + Vector3.UP * 30.0)
 		await _wait(4)
 		await _shot("mega_apoc")
+
+## 1.7.0: megabosses 2-4 (--megashots2, MEGA=seraph|xalthuun|maw, with that boss's arena as --map)
+func _mega_run(secs: float) -> void:
+	Engine.time_scale = 4.0
+	var t0 := Time.get_ticks_msec()
+	var sim := 0.0
+	while sim < secs:
+		await get_tree().physics_frame
+		sim += 4.0 / Engine.physics_ticks_per_second
+		if Time.get_ticks_msec() - t0 > 120000:
+			break
+	Engine.time_scale = 1.0
+
+func _mega_shots2(p: Node) -> void:
+	var d: Node = main.director
+	d.paused_by_test = true
+	Game.god_mode = true
+	var id := OS.get_environment("MEGA")
+	var n: int = {"seraph": 50, "xalthuun": 75, "maw": 100}.get(id, 50)
+	Run.boss_stage = true
+	Run.round = n - 1
+	d.start_round(n)
+	d._spawn_next()
+	d.queue.clear()
+	await _wait(3)
+	var t: Node = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.enemy_id == id:
+			t = e
+	var spawn: Vector3 = Game.map.get_player_spawn().origin
+	p.global_position = spawn
+	await _mega_run(t.intro_time + 4.0)
+	match id:
+		"seraph":
+			p.global_position = spawn
+			p.look_at_point(t.global_position + Vector3.UP * 4.0)
+			await _wait(4)
+			await _shot("mega_seraph")
+			t._start_fan()
+			await _mega_run(1.8)
+			p.look_at_point(t.global_position + Vector3.DOWN * 8.0)
+			await _wait(3)
+			await _shot("mega_seraph_fan")
+			t.go_phase(3)
+			await _mega_run(6.0)
+			p.global_position = spawn
+			p.look_at_point(t.global_position + Vector3.UP * 4.0)
+			await _wait(4)
+			await _shot("mega_seraph_fallen")
+		"xalthuun":
+			p.global_position = Vector3(10, 6.1, 6)
+			p.look_at_point(t.global_position)
+			await _wait(4)
+			await _shot("mega_xalthuun")
+			p.global_position = Vector3(30, 0.1, 34)
+			p.look_at_point(Vector3(0, 4, 0))
+			await _wait(4)
+			await _shot("mega_xalthuun_wide")
+			t.altar_prog = [1.0, 1.0, 1.0]
+			await _mega_run(4.0)
+			p.global_position = Vector3(-18, 0.1, 40)
+			p.look_at_point(t.global_position)
+			await _wait(4)
+			await _shot("mega_xalthuun_bound")
+		"maw":
+			p.global_position = spawn
+			p.look_at_point(t.global_position)
+			await _wait(4)
+			await _shot("mega_maw")
+			for e in t.parts_of("maw_tendril"):
+				e.take_damage({"amount": 99999.0, "source": "revolver", "premultiplied": true})
+			await _mega_run(3.0)
+			p.look_at_point(t.global_position)
+			await _wait(4)
+			await _shot("mega_maw_open")
+			t.go_phase(3)
+			await _mega_run(4.0)
+			p.global_position = Vector3(0, 0.1, 38)
+			p.look_at_point(Vector3(0, 6, 0))
+			await _wait(4)
+			await _shot("mega_maw_singularity")

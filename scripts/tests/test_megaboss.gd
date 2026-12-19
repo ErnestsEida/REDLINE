@@ -48,12 +48,15 @@ func run() -> int:
 	Events.boss_defeated.connect(func(_b): defeated += 1)
 	await _frames(20)
 	# ------------------------------------------------------------ run flow (pure)
-	_check("round 25 is a megaboss round (only)", Run.is_megaboss_round(25) and not Run.is_megaboss_round(20) and not Run.is_megaboss_round(30))
+	_check("every 25th round is a megaboss round", Run.is_megaboss_round(25) and Run.is_megaboss_round(50) and not Run.is_megaboss_round(20) and not Run.is_megaboss_round(30))
 	_check("no regular boss on round 25", EnemyRegistry.boss_for_round(25).is_empty())
 	_check("megaboss for round 25 is ABADDON", EnemyRegistry.megaboss_for_round(25).get("id", "") == "abaddon")
-	_check("boss cycle skips the megaboss round", EnemyRegistry.boss_for_round(30)["id"] == "high_priest"
-		and EnemyRegistry.boss_for_round(55)["id"] == "tempest" and EnemyRegistry.boss_for_round(60)["id"] == "mirror",
-		"%s %s %s" % [EnemyRegistry.boss_for_round(30)["id"], EnemyRegistry.boss_for_round(55)["id"], EnemyRegistry.boss_for_round(60)["id"]])
+	_check("boss cycle skips the megaboss rounds", EnemyRegistry.boss_for_round(30)["id"] == "high_priest"
+		and EnemyRegistry.boss_for_round(60)["id"] == "tempest" and EnemyRegistry.boss_for_round(65)["id"] == "mirror"
+		and EnemyRegistry.boss_for_round(50).is_empty(),
+		"%s %s %s" % [EnemyRegistry.boss_for_round(30)["id"], EnemyRegistry.boss_for_round(60)["id"], EnemyRegistry.boss_for_round(65)["id"]])
+	_check("4 megabosses on 25 / 50 / 75 / 100, each with its own arena", [25, 50, 75, 100].map(func(n): return EnemyRegistry.megaboss_for_round(n)["id"]) == ["abaddon", "seraph", "xalthuun", "maw"]
+		and EnemyRegistry.megaboss_for_round(125)["id"] == "abaddon" and EnemyRegistry.MEGABOSSES.all(func(m): return ResourceLoader.exists(m["map"])))
 	_check("ABADDON is never a regular / rotation boss", EnemyRegistry.boss_by_id("abaddon").is_empty())
 	var saved := [Run.map_index, Run.loop, Run.round, Run.boss_stage]
 	Run.map_index = 4
