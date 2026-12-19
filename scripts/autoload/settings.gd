@@ -25,6 +25,7 @@ const DEFAULTS := {
 	"damage_numbers": true,
 	"show_speedometer": true,
 	"health_bars": true,
+	"elite_labels": false,       # 1.6.0: elite modifier names over enemies (off = effects only)
 	"difficulty": 2,
 	"master_volume": 0.8,
 	"music_volume": 0.7,

@@ -504,6 +504,8 @@ ICONS = {
     "rev_quickdraw": ("u:revolver", (1.0, 0.8, 0.3)), "rev_splitcoin": ("coins", (1.0, 0.8, 0.3)), "rev_bankshot": ("coinbolt", (1.0, 0.8, 0.3)),
     "sg_ricochet": ("u:shotgun", (0.5, 0.85, 1.0)), "sg_bigcore": ("bomb", (0.3, 1.0, 0.4)), "sg_choke": ("bullet", (0.9, 0.2, 0.2)),
     "mg_rounds": ("bullets3", (0.9, 0.9, 1.0)), "mg_barrels": ("u:minigun", (1.0, 0.6, 0.2)),
+    "mg_shredder": ("fang", (1.0, 0.3, 0.2)), "mg_explosive": ("bombs", (1.0, 0.6, 0.15)), "mg_fever": ("flame", (1.0, 0.45, 0.1)),
+    "mg_juggernaut": ("shieldplates", (0.9, 0.75, 0.3)), "mg_storm": ("bullets3", (1.0, 0.85, 0.2)),
     "rc_capacitor": ("bolt", (0.4, 1.0, 0.9)), "rc_shrapnel": ("burst", (0.4, 1.0, 0.9)),
     "rk_payload": ("bomb", (1.0, 0.5, 0.2)), "rk_autoloader": ("u:rocket", (1.0, 0.6, 0.2)), "rk_cryo": ("snow", (0.6, 0.9, 1.0)),
 }

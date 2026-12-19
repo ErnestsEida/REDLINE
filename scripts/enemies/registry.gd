@@ -75,9 +75,24 @@ static func bosses_available() -> Array:
 
 ## Boss for a given round (every 5th round), or {} if none.
 static func boss_for_round(n: int) -> Dictionary:
-	if n % 5 != 0:
-		return {}
+	if n % 5 != 0 or Run.is_megaboss_round(n):
+		return {}   # 1.6.0: megaboss rounds have only the megaboss
 	var list := bosses_available()
 	if list.is_empty():
 		return {}
-	return list[(n / 5 - 1) % list.size()]
+	var skipped := 0   # megaboss rounds don't use up a slot in the cycle
+	for m in Run.MEGABOSS_ROUNDS:
+		if m < n:
+			skipped += 1
+	return list[(n / 5 - 1 - skipped) % list.size()]
+
+## 1.6.0 megabosses (one per megaboss round, cycling).
+const MEGABOSSES := [
+	{"id": "abaddon", "path": "res://scripts/enemies/megaboss/abaddon.gd", "name": "ABADDON, THE HOLLOW TITAN"},
+]
+
+static func megaboss_for_round(n: int) -> Dictionary:
+	if not Run.is_megaboss_round(n):
+		return {}
+	var idx := Run.MEGABOSS_ROUNDS.find(n)
+	return MEGABOSSES[maxi(idx, 0) % MEGABOSSES.size()]

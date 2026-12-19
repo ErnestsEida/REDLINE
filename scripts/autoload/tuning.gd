@@ -60,6 +60,7 @@ var hard_delay := 1.5
 var hard_decay := 12.0        # hp per second
 var blood_radius := 4.0
 var blood_heal_per_damage := 10.0
+var ranged_heal_frac := 0.35     # 1.6.0: share of a hit's blood heal the shooter gets when too far to drink it
 var kill_heal := 15.0
 
 # Revolver

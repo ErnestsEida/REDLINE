@@ -265,10 +265,15 @@ func start_round(n: int) -> void:
 		seed(Run.seed_value + n * 7919)   # same elite rolls / AI randomness per round for everyone today
 	_map_round_start(n)
 	queue = compose_round(n)
+	if Run.boss_stage:   # 1.6.0: the megaboss arena - only the megaboss
+		queue.clear()
+		var mb := EnemyRegistry.megaboss_for_round(n)
+		if not mb.is_empty():
+			queue.append(mb.merged({"cost": 0, "flying": false, "boss": true, "megaboss": true}))
 	var boss := EnemyRegistry.boss_for_round(n)
 	if not boss.is_empty():
 		queue.push_front(boss.merged({"cost": 10, "flying": false, "boss": true}))
-	for rb in rotation_bosses(n):   # returning bosses arrive mid-wave
+	for rb in ([] if Run.boss_stage else rotation_bosses(n)):   # returning bosses arrive mid-wave
 		queue.insert(Run.rng.randi_range(queue.size() / 2, queue.size()), rb)
 	spawned_this_round = 0
 	_spawn_timer = 0.0
@@ -365,6 +370,8 @@ func _spawn_next() -> void:
 		return
 	var script: Script = load(t["path"])
 	var pos := pick_spawn_point(t["flying"])
+	if t.get("megaboss", false):
+		pos = Vector3.ZERO   # stands in the middle of the arena
 	if t.get("boss", false):
 		var b := spawn_enemy(script, pos, [])
 		b.is_boss = true
@@ -474,7 +481,7 @@ func _after_upgrade(_id: String) -> void:
 	_after_clear()
 
 func _after_clear() -> void:
-	if Run.round % MAP_EVERY == 0:
+	if Run.round % MAP_EVERY == 0 or (Run.is_megaboss_round(Run.round + 1) and not Run.boss_stage):
 		open_portal()
 	else:
 		state = "breather"
@@ -485,10 +492,14 @@ func open_portal() -> void:
 	state = "portal"
 	Game.timer_running = false
 	portal = PORTAL.new()
+	portal.rift = Run.is_megaboss_round(Run.round + 1) and not Run.boss_stage   # 1.6.0: red rift to the megaboss
 	portal.position = map.get_portal_position()
 	get_tree().current_scene.add_child(portal)
 	Events.portal_opened.emit()
-	Events.hud_message.emit("PORTAL OPEN\nENTER TO DESCEND  ·  SHOP NEXT TO IT", 3.0)
+	if portal.rift:
+		Events.hud_message.emit("A RIFT TEARS OPEN\nSOMETHING COLOSSAL WAITS BEYOND  ·  SHOP NEXT TO IT", 4.0)
+	else:
+		Events.hud_message.emit("PORTAL OPEN\nENTER TO DESCEND  ·  SHOP NEXT TO IT", 3.0)
 	open_shop()
 
 ## Shop kiosk next to the portal (spend style points). Placed on free floor near the portal.

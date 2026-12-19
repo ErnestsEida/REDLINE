@@ -2,6 +2,8 @@ extends Node3D
 ## Exit portal that appears after every 10th round. Walk in -> fade -> Run.next_map().
 
 var _rings: Array[Node3D] = []
+var rift := false   # 1.6.0: red rift portal to the megaboss arena
+var scale_mult := 1.0
 var _used := false
 var _fade: ColorRect
 var _t := 0.0
@@ -9,6 +11,9 @@ var _t := 0.0
 func _ready() -> void:
 	add_to_group("portal")
 	var colors := [Color(0.7, 0.2, 1.0), Color(1.0, 0.3, 0.6), Color(0.4, 0.6, 1.0)]
+	if rift:
+		colors = [Color(1.0, 0.15, 0.05), Color(1.0, 0.45, 0.1), Color(0.6, 0.02, 0.02)]
+		scale_mult = 1.6
 	for i in 3:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -35,15 +40,15 @@ func _ready() -> void:
 	var core_m := StandardMaterial3D.new()
 	core_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	core_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	core_m.albedo_color = Color(0.9, 0.6, 1.0, 0.35)
+	core_m.albedo_color = Color(0.9, 0.6, 1.0, 0.35) if not rift else Color(1.0, 0.2, 0.05, 0.45)
 	core_m.emission_enabled = true
-	core_m.emission = Color(0.8, 0.4, 1.0)
+	core_m.emission = Color(0.8, 0.4, 1.0) if not rift else Color(1.0, 0.2, 0.05)
 	core_m.emission_energy_multiplier = 2.0
 	var core := Mk.sphere(1.2, core_m, Vector3(0, 1.8, 0))
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(core)
 	var l := OmniLight3D.new()
-	l.light_color = Color(0.8, 0.4, 1.0)
+	l.light_color = Color(0.8, 0.4, 1.0) if not rift else Color(1.0, 0.25, 0.08)
 	l.light_energy = 4.0
 	l.omni_range = 14.0
 	l.position.y = 1.8
@@ -52,7 +57,7 @@ func _ready() -> void:
 	var beam_m := StandardMaterial3D.new()
 	beam_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	beam_m.albedo_color = Color(0.8, 0.4, 1.0, 0.25)
+	beam_m.albedo_color = Color(0.8, 0.4, 1.0, 0.25) if not rift else Color(1.0, 0.15, 0.05, 0.35)
 	var beam := Mk.cylinder(0.4, 60.0, beam_m, Vector3(0, 30.0, 0))
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beam)
@@ -71,7 +76,7 @@ func _ready() -> void:
 
 	scale = Vector3.ONE * 0.01
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector3.ONE * scale_mult, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play_at("portal_open", global_position + Vector3.UP * 1.8, 4.0, 0.0)
 
 func _process(delta: float) -> void:

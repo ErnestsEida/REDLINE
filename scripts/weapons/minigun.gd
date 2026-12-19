@@ -7,8 +7,8 @@ extends WeaponBase
 
 const FIRE_INTERVAL := 0.045
 const SPREAD_MIN := 1.2
-const SPREAD_MAX := 4.5
-const DAMAGE := 0.12
+const SPREAD_MAX := 3.6    # 1.6.0: was 4.5
+const DAMAGE := 0.15        # 1.6.0: was 0.12
 const SPINUP := 0.45
 const HEAT_PER_SEC := 0.3
 const MIN_VENT := 0.25
@@ -125,18 +125,36 @@ func _fire_bullet(burning := false) -> void:
 	var from := eye()
 	var fwd := aim()
 	var b := player.camera.global_basis
-	var spread := lerpf(SPREAD_MIN, SPREAD_MAX, clampf(_hold / 2.0, 0.0, 1.0))
+	var fever := WeaponUpgrades.lv("mg_fever")
+	var hold_k := clampf(_hold / 2.0, 0.0, 1.0)
+	var spread := SPREAD_MIN if fever > 0 else lerpf(SPREAD_MIN, SPREAD_MAX, hold_k)
+	var dmg := DAMAGE * (1.0 + 0.25 * WeaponUpgrades.lv("mg_rounds")) * (1.6 if burning else 1.0)
+	dmg *= 1.0 + 0.4 * fever * clampf(_hold / 1.0, 0.0, 1.0)
+	_bullet(from, fwd, b, spread, dmg, burning, true)
+	if WeaponUpgrades.lv("mg_storm") > 0:   # LEAD STORM: a second bullet
+		_bullet(from, fwd, b, spread * 1.5 + 0.6, dmg * 0.5, burning, false)
+
+func _bullet(from: Vector3, fwd: Vector3, b: Basis, spread: float, dmg: float, burning: bool, main: bool) -> void:
 	var a := deg_to_rad(spread) * sqrt(randf())
 	var ang := randf() * TAU
 	var dir := (fwd + b.x * tan(a) * cos(ang) + b.y * tan(a) * sin(ang)).normalized()
 	var res := ray(from, from + dir * 160.0)
 	var end: Vector3 = res["position"] if not res.is_empty() else from + dir * 160.0
-	var dmg := DAMAGE * (1.0 + 0.25 * WeaponUpgrades.lv("mg_rounds")) * (1.6 if burning else 1.0)
 	if burning:   # dragon's breath sets off explosives it passes
 		for n in props_along(from, dir, from.distance_to(end), ["core", "rocket"], 0.8):
 			trigger_prop(n, dmg)
 			Events.style_event.emit("IGNITION", 80.0)
 	if not res.is_empty():
+		var col: Object = res["collider"]
+		if WeaponUpgrades.lv("mg_shredder") > 0 and col.has_meta("enemy"):
+			var e: Node = col.get_meta("enemy")
+			if is_instance_valid(e) and not e.dead:
+				e.add_shred()
 		apply_hit(res, dir, dmg, "minigun_burn" if burning else "minigun", burning)
+		var ex := WeaponUpgrades.lv("mg_explosive")
+		if main and ex > 0 and _shot % (6 if ex == 1 else 3) == 0:   # EXPLOSIVE TIPS
+			Explosion.explode(res["position"] + res["normal"] * 0.2, 2.4, dmg * 5.0, 0.0, 4.0, "minigun_blast", Color(1.0, 0.6, 0.15))
+	if not main:
+		return
 	if _shot % 2 == 0 or burning:
 		WeaponNet.tracer(muzzle_pos(), end, Color(1.0, 0.45, 0.1) if burning else Color(1.0, 0.85, 0.4), 0.025, 0.05)

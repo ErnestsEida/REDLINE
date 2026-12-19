@@ -111,6 +111,8 @@ static func events_for_round(n: int) -> Array[String]:
 
 func _on_round_started(n: int) -> void:
 	stop_all()
+	if Run.boss_stage:
+		return   # 1.6.0: no events in the megaboss arena
 	var evs := events_for_round(n)
 	if evs.is_empty():
 		return

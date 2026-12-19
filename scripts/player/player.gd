@@ -702,6 +702,10 @@ func take_damage(amount: float, from_pos := Vector3.ZERO, source := "") -> void:
 				if source.contains(k):
 					return
 		amount *= Tuning.enemy_damage_mult * Run.incoming_mult()
+		# 1.6.0 JUGGERNAUT: -35% damage while the minigun is firing
+		if weapons != null and WeaponUpgrades.lv("mg_juggernaut") > 0 and weapons.last_fire_id == "minigun" \
+				and Time.get_ticks_msec() / 1000.0 - weapons.last_fire_time < 0.2:
+			amount *= 0.65
 	hp -= amount
 	hard_damage = minf(hard_damage + amount * Tuning.hard_ratio, Tuning.max_hp - 1.0)
 	_hard_timer = Tuning.hard_delay

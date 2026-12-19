@@ -266,6 +266,10 @@ func apply_chill(t: float) -> void:
 func _physics_process(delta: float) -> void:
 	if chill_t > 0.0:
 		chill_t -= delta
+	if shred > 0:
+		_shred_t -= delta
+		if _shred_t <= 0.0:
+			shred = 0
 	if dead:
 		return
 	if net_puppet:
@@ -497,9 +501,21 @@ static func head_mult_for(source: String) -> float:
 		return Tuning.head_mult
 	return HEAD_MULTS.get(source, 1.5)
 
+## 1.6.0 SHREDDER (minigun card): stacks of +3% damage taken, up to 15, gone 2 s after the last hit.
+var shred := 0
+var _shred_t := 0.0
+
+func add_shred() -> void:
+	shred = mini(shred + 1, 15)
+	_shred_t = 2.0
+
 func take_damage(info: Dictionary) -> void:
 	if dead:
 		return
+	if shred > 0 and not info.get("shredded", false):
+		info = info.duplicate()
+		info["amount"] = float(info.get("amount", 1.0)) * (1.0 + 0.03 * shred)
+		info["shredded"] = true
 	if info.get("head", false) and not info.get("head_applied", false):
 		info = info.duplicate()
 		info["amount"] = float(info.get("amount", 1.0)) * head_mult_for(info.get("source", ""))
@@ -536,7 +552,7 @@ func take_damage(info: Dictionary) -> void:
 		rig.flinch(dir, minf(1.0, amount / maxf(max_hp * 0.3, 0.1)))
 	var scene := get_tree().current_scene
 	BLOOD.spawn(scene, point, (-dir + Vector3.UP * 0.5).normalized(), 0.0 if sandy else amount * Tuning.blood_heal_per_damage,
-		int(clampf(amount * 12.0, 8.0, 40.0)))
+		int(clampf(amount * 12.0, 8.0, 40.0)), _attacker(info))
 	Events.enemy_hit.emit(self, info)
 	if info.get("head", false):
 		Sfx.play("headshot", -2.0, 0.05, Game.combo_pitch)
@@ -752,6 +768,15 @@ func _puppet_take_damage(info: Dictionary) -> void:
 	info["peer"] = Net.local_id()
 	_net_hit_fx(info, predicted, true)
 	Events.enemy_hit.emit(self, info)
+
+## 1.6.0: the player who dealt this hit (host side), or null for non-player damage. Blood that nobody
+## stood close enough to drink still heals them a little (ranged healing).
+func _attacker(info: Dictionary) -> Node:
+	if not is_player_source(info.get("source", "")):
+		return null
+	if info.has("peer") and int(info["peer"]) > 0:
+		return EnemyNet.player_of_peer(int(info["peer"]))
+	return Game.player
 
 ## Client: someone else's hit (or the host's) - visuals + blood (which can heal us if we're close).
 func net_remote_hit(info: Dictionary) -> void:

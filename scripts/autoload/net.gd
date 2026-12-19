@@ -48,7 +48,7 @@ signal servers_found(list: Array)
 const GAME_PORT := 24565
 const DISCOVERY_PORT := 24566
 const MAX_PLAYERS := 4
-const PROTOCOL_VERSION := "redline-1.5.0"
+const PROTOCOL_VERSION := "redline-1.6.0"
 const COLORS := [Color(0.95, 0.25, 0.2), Color(0.25, 0.75, 1.0), Color(1.0, 0.8, 0.2), Color(0.4, 0.95, 0.45)]
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 
@@ -501,7 +501,7 @@ func _rpc_hello(pname: String, version: String, color: String) -> void:
 		_remember(id)
 		Events.hud_message.emit("%s REJOINED" % name_of(id).to_upper(), 2.5)
 		_rpc_rejoin.rpc_id(id, {"seed": Run.seed_value, "difficulty": Run.difficulty, "map_index": Run.map_index,
-			"loop": Run.loop, "round": Run.round})
+			"loop": Run.loop, "round": Run.round, "boss_stage": Run.boss_stage})
 
 var _late_peers := {}     # host: rejoined peers still waiting for their world catch-up
 
@@ -613,7 +613,7 @@ func report_scene_ready() -> void:
 		_rpc_scene_ready.rpc_id(1, token)
 
 func scene_token() -> String:
-	return "%d:%d" % [Run.map_index, Run.loop]
+	return "%d:%d:%d" % [Run.map_index, Run.loop, 1 if Run.boss_stage else 0]
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_scene_ready(token: String) -> void:

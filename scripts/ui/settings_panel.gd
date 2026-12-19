@@ -110,6 +110,7 @@ func _build_gameplay(p: VBoxContainer) -> void:
 	_slider_row(p, "screen_shake", "SCREEN SHAKE", 0.0, 1.5, 0.05, _pct)
 	_check_row(p, "damage_numbers", "DAMAGE NUMBERS")
 	_check_row(p, "health_bars", "ENEMY HEALTH BARS")
+	_check_row(p, "elite_labels", "ELITE MODIFIER NAMES")
 	_check_row(p, "show_speedometer", "SPEEDOMETER")
 
 func _build_controls(p: VBoxContainer) -> void:

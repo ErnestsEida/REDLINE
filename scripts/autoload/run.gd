@@ -21,6 +21,9 @@ const MAPS := ["res://scripts/maps/foundry.gd", "res://scripts/maps/cathedral.gd
 	"res://scripts/maps/jungle_temple.gd", "res://scripts/maps/metro_terminal.gd", "res://scripts/maps/red_canyon.gd",
 	"res://scripts/maps/orbital_hangar.gd"]
 const MAIN_SCENE := "res://scenes/main.tscn"
+## 1.6.0 megaboss: these rounds are fought alone in the megaboss arena (later 25, 50, 75, 100).
+const MEGABOSS_ROUNDS := [25]
+const MEGABOSS_MAP := "res://scripts/maps/the_maw.gd"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const PRACTICE_MAP := "res://scripts/run/practice_map.gd"
 
@@ -39,6 +42,7 @@ const MAX_SCORES := 10
 
 var round := 0                 # last round that was STARTED (global across maps)
 var map_index := 0
+var boss_stage := false        # 1.6.0: in the megaboss arena (between two maps)
 var event_damage_mult := 1.0
 var event_elite_surge := false   # 1.3 ELITE SURGE event: every new enemy rolls at least one modifier
 var defeated_bosses := {}      # 0.7.0: boss id -> round it was beaten (joins the mob rotation)
@@ -89,9 +93,14 @@ func map_paths() -> Array:
 			out.append(p)
 	return out
 
+static func is_megaboss_round(n: int) -> bool:
+	return n in MEGABOSS_ROUNDS
+
 func current_map_path() -> String:
 	if practice and ResourceLoader.exists(PRACTICE_MAP):
 		return PRACTICE_MAP
+	if boss_stage and ResourceLoader.exists(MEGABOSS_MAP):
+		return MEGABOSS_MAP
 	var order := map_order(loop)
 	return order[map_index % order.size()]
 
@@ -147,6 +156,7 @@ func reset_state() -> void:
 	event_damage_mult = 1.0
 	defeated_bosses.clear()
 	map_index = 0
+	boss_stage = false
 	loop = 0
 	kills = 0
 	time = 0.0
@@ -173,6 +183,11 @@ func start_new_run(opts: Dictionary = {}) -> void:
 	daily = bool(opts.get("daily", false))
 	practice = false
 	reset_state()
+	if "--megaboss" in OS.get_cmdline_user_args() and not daily:
+		# 1.6.0 dev/preview: start a solo run straight at the megaboss (round 25, no upgrades)
+		round = MEGABOSS_ROUNDS[0] - 1
+		map_index = 4
+		boss_stage = true
 	_change_scene(MAIN_SCENE)
 
 ## LAN co-op run (called on every peer by Net.start_game with the host's options).
@@ -199,6 +214,7 @@ func start_coop_rejoin(opts: Dictionary) -> void:
 	map_index = int(opts.get("map_index", 0))
 	loop = int(opts.get("loop", 0))
 	round = int(opts.get("round", 0))
+	boss_stage = bool(opts.get("boss_stage", false))
 	rejoining = true
 	_change_scene(MAIN_SCENE)
 
@@ -331,11 +347,20 @@ func next_map() -> void:
 	_next_map_local()
 
 func _next_map_local() -> void:
+	advance_map_state()
+	_change_scene(MAIN_SCENE)
+
+## Where the portal leads. 1.6.0: the portal before a megaboss round goes to the megaboss arena (same map
+## index, boss_stage); the one after it moves on to the next map.
+func advance_map_state() -> void:
+	if not boss_stage and is_megaboss_round(round + 1) and ResourceLoader.exists(MEGABOSS_MAP):
+		boss_stage = true
+		return
+	boss_stage = false
 	map_index += 1
 	if map_index >= map_paths().size():
 		map_index = 0
 		loop += 1
-	_change_scene(MAIN_SCENE)
 
 func quit_to_menu() -> void:
 	active = false

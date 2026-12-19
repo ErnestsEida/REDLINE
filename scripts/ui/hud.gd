@@ -85,6 +85,11 @@ const MAX_NUMBERS := 40
 const BOSS_W := 620.0
 
 func _ready() -> void:
+	Settings.changed.connect(func(k, v):   # 1.6.0: live toggle of the elite modifier names
+		if k == "elite_labels":
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if e._tag != null and is_instance_valid(e._tag):
+					e._tag.visible = bool(v))
 	layer = 5
 	if Net.in_game:
 		var ch := CanvasLayer.new()

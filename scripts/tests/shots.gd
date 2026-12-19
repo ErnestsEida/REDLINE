@@ -111,6 +111,10 @@ func _run() -> void:
 		await _shot("power_hellfire")
 		get_tree().quit()
 		return
+	if "--megashots" in OS.get_cmdline_user_args():
+		await _mega_shots(p)
+		get_tree().quit()
+		return
 	if "--bossshots" in OS.get_cmdline_user_args():
 		for b in ["executioner", "pestilent", "colossus", "devourer", "tempest"]:
 			var e: Node = main.spawn_enemy(load(EnemyRegistry.boss_by_id(b)["path"]), p.global_position - p.yaw_pivot.global_basis.z * 11.0, [])
@@ -212,3 +216,96 @@ func _map_shots(p: Player) -> void:
 		main.map_events._spawn_rock(main.map_events._ground_at(Vector2(-6 + i * 3, 4 - i), 30.0))
 	await _wait(50)
 	await _shot(nm + "_events")
+
+## 1.6.0: ABADDON in THE MAW (--map=res://scripts/maps/the_maw.gd --no-rounds --megashots)
+## Poses are forced (state + snap) so it needs only a few rendered frames.
+func _mega_face(t: Node, at: Vector3) -> void:
+	t.rotation.y = atan2(-at.x, -at.z)
+
+func _mega_pose(t: Node, st: String, time := 0.0) -> void:
+	t._set_state(st)
+	t.state_time = time
+	t._wrist_init = false
+	t._animate(10.0)
+	t._animate(10.0)
+
+func _mega_shots(p: Node) -> void:
+	var d: Node = main.director
+	d.paused_by_test = true
+	Game.god_mode = true
+	Run.boss_stage = true
+	Run.round = 24
+	d.start_round(25)
+	d._spawn_next()
+	d.queue.clear()
+	await _wait(3)
+	var t: Node = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.enemy_id == "abaddon":
+			t = e
+	t.set_physics_process(false)
+	var only: String = OS.get_environment("MEGA_ONLY")
+	var want := func(n: String) -> bool: return only == "" or n in only.split(",")
+	if want.call("rise"):
+		p.global_position = Vector3(0, 0.1, 42)
+		_mega_face(t, p.global_position)
+		_mega_pose(t, "intro", 4.0)
+		p.look_at_point(t.global_position + Vector3.UP * 24.0)
+		await _wait(4)
+		await _shot("mega_rise")
+	if want.call("idle"):
+		p.global_position = Vector3(8, 0.1, 43)
+		_mega_face(t, p.global_position)
+		_mega_pose(t, "chase", 0.0)
+		t._rise = 0.0
+		t._animate(10.0)
+		p.look_at_point(t.global_position + Vector3.UP * 25.0)
+		await _wait(4)
+		await _shot("mega_idle")
+	if want.call("slam"):
+		t._p = {"hand": 1, "target": Vector3(9, 0, 31), "dir": Vector3(9, 0, 31).normalized()}
+		t.rotation.y = atan2(-9.0, -31.0) + 0.25
+		_mega_pose(t, "slam_rest", 0.5)
+		p.global_position = Vector3(-4, 0.1, 44)
+		p.look_at_point(Vector3(4, 9, 22))
+		await _wait(4)
+		await _shot("mega_slam")
+	if want.call("phase"):
+		_mega_face(t, Vector3(0, 0, 44))
+		_mega_pose(t, "phase", 1.0)
+		p.global_position = Vector3(0, 0.1, 44)
+		p.look_at_point(t.global_position + Vector3.UP * 26.0)
+		await _wait(4)
+		await _shot("mega_roar")
+	if want.call("beam"):
+		t.phase = 2
+		_mega_face(t, Vector3(10, 0, 30))
+		t._beam_pt = Vector3(14, 0, 30)
+		_mega_pose(t, "beam", 1.0)
+		p.global_position = Vector3(-6, 0.1, 44)
+		p.look_at_point(Vector3(4, 14, 14))
+		await _wait(4)
+		await _shot("mega_beam")
+	if want.call("fallen"):
+		t.phase = 2
+		_mega_face(t, Vector3(0, 0, 40))
+		t._p = {"fall": Vector3(0, 0, 31)}
+		_mega_pose(t, "fallen", 1.0)
+		print("MOUTH ", t.mouth_point(), " EYE ", t.eye_point(), " CROWN ", t.crown_point())
+		var fwd: Vector3 = -t.global_basis.z
+		p.global_position = fwd.rotated(Vector3.UP, 0.9) * 43.0 + Vector3.UP * 0.1
+		p.look_at_point(t.mouth_point())
+		await _wait(4)
+		await _shot("mega_fallen")
+		p.global_position = fwd.rotated(Vector3.UP, -0.2) * 44.0 + Vector3.UP * 0.1
+		p.look_at_point(t.mouth_point() + Vector3.UP * 2.0)
+		await _wait(4)
+		await _shot("mega_fallen2")
+	if want.call("apoc"):
+		t.phase = 3
+		_mega_face(t, Vector3(10, 0, 43))
+		_mega_pose(t, "apoc_wind", 3.5)
+		p.global_position = Vector3(10, 0.1, 43)
+		p.look_at_point(t.global_position + Vector3.UP * 30.0)
+		await _wait(4)
+		await _shot("mega_apoc")

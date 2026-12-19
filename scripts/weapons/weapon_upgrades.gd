@@ -22,6 +22,12 @@ const DEFS := {
 	# ---- minigun
 	"mg_rounds": {"name": "Armor-Piercing Rounds", "desc": "Minigun bullets deal +25% damage.", "rarity": "common", "max": 3, "abbr": "AP", "requires_weapon": "minigun"},
 	"mg_barrels": {"name": "Greased Barrels", "desc": "Minigun spins up 35% faster and fires 10% faster.", "rarity": "rare", "max": 2, "abbr": "GB", "requires_weapon": "minigun"},
+	# 1.6.0 major minigun cards
+	"mg_shredder": {"name": "Shredder", "desc": "Minigun hits SHRED: each hit makes the target take +3% damage from everything (up to +45%, fades 2 s after you stop).", "rarity": "epic", "max": 1, "abbr": "SH", "requires_weapon": "minigun"},
+	"mg_explosive": {"name": "Explosive Tips", "desc": "Every 6th minigun bullet explodes on impact (every 3rd at 2 stacks).", "rarity": "epic", "max": 2, "abbr": "ET", "requires_weapon": "minigun"},
+	"mg_fever": {"name": "Barrel Fever", "desc": "Sustained fire ramps minigun damage up to +40% per stack within 1 s, and the spread no longer grows.", "rarity": "rare", "max": 2, "abbr": "BF", "requires_weapon": "minigun"},
+	"mg_juggernaut": {"name": "Juggernaut", "desc": "While the minigun is firing you take 35% less damage.", "rarity": "epic", "max": 1, "abbr": "JG", "requires_weapon": "minigun"},
+	"mg_storm": {"name": "Lead Storm", "desc": "Minigun fires a second barrel: +1 bullet per shot (half damage, slightly wider).", "rarity": "epic", "max": 1, "abbr": "LS", "requires_weapon": "minigun"},
 	# ---- railcannon
 	"rc_capacitor": {"name": "Capacitor Bank", "desc": "Railcannon recharges 25% faster.", "rarity": "rare", "max": 2, "abbr": "CP", "requires_weapon": "railcannon"},
 	"rc_shrapnel": {"name": "Rail Shrapnel", "desc": "Where the rail beam ends, it explodes.", "rarity": "epic", "max": 1, "abbr": "RS", "requires_weapon": "railcannon"},

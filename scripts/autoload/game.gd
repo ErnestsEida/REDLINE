@@ -76,6 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		if get_tree().paused:
 			return   # upgrade screen / menus handle their own keys
+		if Net.in_game:
+			return   # 1.6.0: no quick-restart key in co-op (the run-over screen still offers a new run)
 		restart()
 	elif Net.is_online() and event.is_action_pressed("debug_god"):
 		return   # no cheats in co-op

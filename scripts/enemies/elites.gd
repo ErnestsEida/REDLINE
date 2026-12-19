@@ -184,6 +184,7 @@ static func decorate(e: Node) -> void:
 	tag.outline_size = 8
 	tag.modulate = col
 	tag.position = Vector3(0, h + 0.45, 0)
+	tag.visible = bool(Settings.get_value("elite_labels", false))   # 1.6.0: effects only unless enabled
 	e.add_child(tag)
 	e._tag = tag
 
