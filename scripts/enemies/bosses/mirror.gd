@@ -55,6 +55,9 @@ func _ready() -> void:
 	_last_pos = global_position
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"wingglow": _wing_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	bm.metallic = 0.85
 	bm.roughness = 0.25
@@ -96,12 +99,14 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	# right hand: revolver (default) and a shotgun (shown during shotgun attacks)
 	rig.part("gun", "hand_r", Vector3(0, -0.12, -0.02), Vector3(-90, 0, 0))
 	_revolver = Node3D.new()
+	_revolver.name = "revolver_g"   # 1.9.0: named pivots for the Blender model
 	rig.attach("gun", _revolver)
 	_revolver.add_child(Mk.box(Vector3(0.05, 0.06, 0.32), bm, Vector3(0, 0, -0.12)))
 	_revolver.add_child(Mk.box(Vector3(0.09, 0.09, 0.1), dark, Vector3(0, 0, 0.04)))
 	_revolver.add_child(Mk.box(Vector3(0.05, 0.14, 0.06), dark, Vector3(0, -0.08, 0.08)))
 	_revolver.add_child(Mk.box(Vector3(0.02, 0.02, 0.06), red, Vector3(0, 0.045, -0.24)))
 	_shotgun = Node3D.new()
+	_shotgun.name = "shotgun_g"
 	rig.attach("gun", _shotgun)
 	_shotgun.add_child(Mk.box(Vector3(0.08, 0.08, 0.55), bm, Vector3(0, 0, -0.2)))
 	_shotgun.add_child(Mk.box(Vector3(0.1, 0.09, 0.18), Mk.mat(Color(0.45, 0.22, 0.1)), Vector3(0, -0.04, -0.2)))
@@ -112,6 +117,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.attach("gun", _muzzle)
 	# left hand: a coin between the fingers
 	_coin_hand = Mk.cylinder(0.06, 0.015, gold, Vector3(0, -0.12, 0))
+	_coin_hand.set_meta("keep", true)
 	rig.attach("hand_l", _coin_hand)
 	rig.step.connect(func(_s): snd("step", -10.0, ""))
 

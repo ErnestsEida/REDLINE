@@ -154,6 +154,9 @@ func hit(damage: float, chain := 0) -> void:
 		target.take_damage({"amount": amount, "point": hp_pos, "dir": (hp_pos - origin).normalized(),
 			"head": true, "head_applied": true, "source": "coin", "stagger": true,
 			"airborne": Game.player != null and Game.player.is_airborne()})
+		if WeaponUpgrades.lv("rev_marked") > 0 and is_instance_valid(target) and not target.dead:   # 1.8.0 Marked for Death
+			target.mark_t = 4.0
+			WeaponNet.burst(hp_pos, Color(1.0, 0.25, 0.2), 10, 4.0, 0.06, 0.4, Vector3.UP, 180.0)
 		# weapon card "Split Coins": also strike the next-nearest enemy
 		if second != null and is_instance_valid(second) and not second.dead and WeaponUpgrades.lv("rev_splitcoin") > 0:
 			var h2: Vector3 = second.head_position()

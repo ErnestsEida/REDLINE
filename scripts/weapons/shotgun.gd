@@ -90,6 +90,18 @@ func _fire() -> void:
 	player.add_trauma(0.3)
 	Sfx.play("shotgun", -1.0)
 	fire_flash(5.0, 7.0)
+	_blast(1.0)
+	if WeaponUpgrades.lv("sg_kickback") > 0:   # 1.8.0 Kickback: the blast shoves you (a movement tool)
+		player.add_impulse(-aim() * (14.0 if player.is_airborne() else 8.0) + Vector3.UP * (3.0 if player.is_airborne() else 0.0))
+	if WeaponUpgrades.lv("sg_double") > 0:   # 1.8.0 Double Barrel
+		get_tree().create_timer(0.13).timeout.connect(func():
+			if is_instance_valid(self) and is_instance_valid(player) and not player.dead:
+				kick(0.08, 8.0, 2.0)
+				Sfx.play("shotgun", -4.0, 0.0, 1.1)
+				fire_flash(4.0, 6.0)
+				_blast(0.65))
+
+func _blast(frac: float) -> void:
 	var from := eye()
 	var fwd := aim()
 	var cam_basis := player.camera.global_basis
@@ -98,7 +110,7 @@ func _fire() -> void:
 	var spread := Tuning.shotgun_spread * (0.65 if choke else 1.0)
 	var pellet := Tuning.shotgun_pellet_damage * (1.15 if choke else 1.0)
 	var ricochet := WeaponUpgrades.lv("sg_ricochet") > 0
-	for i in Tuning.shotgun_pellets:
+	for i in int(round(Tuning.shotgun_pellets * frac)):
 		var a := deg_to_rad(spread) * sqrt(randf())
 		var ang := randf() * TAU
 		var dir := (fwd + cam_basis.x * tan(a) * cos(ang) + cam_basis.y * tan(a) * sin(ang)).normalized()
@@ -144,6 +156,13 @@ func _fire() -> void:
 			continue
 		var total: float = per_enemy[e][0]
 		var d: Vector3 = per_enemy[e][2]
+		if WeaponUpgrades.lv("sg_kickback") > 0 and e.global_position.distance_to(from) < 5.0:
+			total *= 1.5
+		if WeaponUpgrades.lv("sg_dragon") > 0:   # 1.8.0 Dragon's Breath: burn 60% of the blast over 1.5 s
+			var sc := get_tree().current_scene
+			if sc != null and sc.get("procs") != null:
+				sc.procs.add_burn(e, total * Tuning.player_damage_mult * 0.2, 3)
+			WeaponNet.burst(per_enemy[e][1], Color(1.0, 0.5, 0.1), 8, 4.0, 0.08, 0.5, Vector3.UP, 90.0)
 		e.knockback(d * (4.0 + total * 6.0) + Vector3.UP * 2.0)
 		e.take_damage({"amount": total, "point": per_enemy[e][1], "dir": d, "source": "shotgun",
 			"head": per_enemy[e][3], "head_applied": true,

@@ -35,7 +35,7 @@
     <img class="hero-bg" src="assets/hero.jpg" alt="">
     <div class="hero-shade"></div>
     <div class="hero-inner">
-      <p class="kicker">Free alpha · v1.7.0 · four megabosses</p>
+      <p class="kicker">Free alpha · v1.9.0 · every enemy remodelled</p>
       <h1 class="title" data-text="REDLINE">REDLINE</h1>
       <p class="tagline">A fast, bloody, style-driven arena FPS. Dash, slide, grapple and parry your way through endless rounds of demons, and do it with <em>style</em>.</p>
       <div class="hero-actions">
@@ -75,7 +75,7 @@
       </article>
       <article class="feature">
         <h3>Character powers</h3>
-        <p>Pick one of 7 powers before round 1, charge it by fighting, and unleash it with <kbd>V</kbd>: Gigantism, Rapidshot, Chronosphere, Hellfire, Berserker, Spectre or Stormcaller.</p>
+        <p>Pick one of 8 powers before round 1, charge it by fighting, and unleash it with <kbd>V</kbd>: Gigantism, Rapidshot, Chronosphere, Hellfire, Berserker, Spectre, Stormcaller or Doppelganger.</p>
       </article>
       <article class="feature">
         <h3>Four colossal megabosses</h3>
@@ -164,7 +164,7 @@
   <!-- ============================================================ DOWNLOAD -->
   <section id="download" class="section download">
     <h2 class="section-title"><span>04</span>Download</h2>
-    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.7.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
+    <p class="lead">Free. No install, no account: download, unzip, play. Latest release: <b id="latest-ver">v1.9.0 alpha</b> (<a href="https://github.com/ErnestsEida/REDLINE/releases/latest">release notes &amp; all files</a>). For LAN co-op, allow the game through your firewall (UDP 24565 and 24566).</p>
     <div class="dl-grid">
       <a class="dl" id="download-windows" href="https://github.com/ErnestsEida/REDLINE/releases/latest/download/REDLINE_Windows.zip">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9ZM11.3 3.9 21 2.5v8.6h-9.7V3.9Zm0 16.2 9.7 1.4v-8.5h-9.7v7.1Z"/></svg>
@@ -211,6 +211,7 @@
       <div><kbd>E</kbd><span>Grappling hook</span></div>
       <div><kbd>G</kbd><span>Switch arm</span></div>
       <div><kbd>V</kbd><span>Unleash your character power</span></div>
+      <div><kbd>Tab</kbd><span>Hold: character stats sheet</span></div>
       <div><kbd>Esc</kbd><span>Pause · settings</span></div>
     </div>
   </section>
@@ -221,7 +222,46 @@
     <div class="changelog">
 
       <details open>
-        <summary><span class="ver">v1.7.0</span><span class="date">2026-12-19</span><span class="sum">Three more megabosses: 50, 75, 100</span><span class="badge">Latest</span></summary>
+        <summary><span class="ver">v1.9.0</span><span class="date">2026-12-20</span><span class="sum">Every enemy, boss and the player remodelled in Blender</span><span class="badge">Latest</span></summary>
+        <div class="notes">
+          <h4>New models</h4>
+          <ul>
+            <li>All 13 enemy types now have proper Blender models in place of the old block figures: the ribcaged <b>Husk</b>, a wasp <b>Swarmer</b>, the hooded <b>Spitter</b>, a raptor <b>Leaper</b>, the quadcopter <b>Drone</b>, an armoured <b>Gunner</b>, the strapped-up <b>Bloater</b>, an ogre <b>Brute</b> with a rune hammer, a knightly <b>Shieldbearer</b>, the tripod <b>Sentry</b>, a spectral <b>Phantom</b>, the gas-masked <b>Mortar</b> and a horned <b>Summoner</b>.</li>
+            <li>Variants keep their own colours. The <b>Juggernaut</b> gets heavier plate and the <b>Warden</b> carries a war banner.</li>
+            <li>All 10 bosses are remodelled: the Mirror, Executioner, Brute King, Pestilent (plague doctor), High Priest and its totems, Iron Colossus, Broodmother, Devourer, Archon and Tempest.</li>
+            <li>Co-op teammates have a new armoured player model, still in their own colour.</li>
+            <li>Animations, hitboxes, hit flashes, wind-up glows and phase effects work as before.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.8.0</span><span class="date">2026-12-19</span><span class="sum">Build strategy: archetypes, weapon cards, stats sheet, 8th power</span></summary>
+        <div class="notes">
+          <h4>Upgrades</h4>
+          <ul>
+            <li><b>Spring Heels</b> (jump) now gives +100% / +150% / +200% / +300% by rarity. The old small values were impossible to feel.</li>
+            <li>Every card belongs to a <b>build archetype</b>: Precision, Spray, Demolition, Blood, Mobility, Arcane, Guardian or Arsenal, shown on the card with how many you own. Offers lean toward the archetypes you invest in.</li>
+            <li>Weapon cards for weapons you have few cards for show up more often, so no run gets stuck on one gun.</li>
+            <li>New <b>Arsenal</b> cards: <b>Quickswap</b> (+15% damage for 2.5 s after switching), <b>Combo Breaker</b> (+35% when the hit is from a different weapon than your last one) and <b>Full Armory</b> (+5% damage and +4% fire rate per unlocked weapon).</li>
+          </ul>
+          <h4>New weapon cards</h4>
+          <ul>
+            <li><b>Revolver:</b> Deadeye (headshots ×2 and refund a coin), Marked Coins (ricochets mark the target: +40% from every weapon for 4 s), Akimbo (a second gun fires a 60% shot).</li>
+            <li><b>Shotgun:</b> Dragon's Breath (pellets set enemies on fire), Double Barrel (a second, smaller blast right after), Kickback (blasts push you back, +50% damage point-blank).</li>
+            <li><b>Railcannon:</b> Overcharge (more damage, more for every enemy pierced), Feedback Loop (each kill refunds 35% of the recharge), Aftershock (the beam leaves a crackling line that keeps zapping).</li>
+          </ul>
+          <h4>Powers &amp; stats</h4>
+          <ul>
+            <li>Hold <kbd>Tab</kbd> for a <b>character stats sheet</b>: health, healing, radii, damage, crits, fire rate, movement, power cost, weapon cards and archetypes. The practice spawn panel moved to <kbd>P</kbd>.</li>
+            <li>Character powers cost 4% more charge every round (up to ×4), so late-game unleashes are rarer.</li>
+            <li>8th power: <b>Doppelganger</b>. Two spectral twins fight beside you for 12 s: every hit you land is echoed by both for 50% damage each, and you take 30% less damage. Your team sees them.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ver">v1.7.0</span><span class="date">2026-12-19</span><span class="sum">Three more megabosses: 50, 75, 100</span></summary>
         <div class="notes">
           <h4>Every 25th round is a megaboss level</h4>
           <ul>

@@ -49,6 +49,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		var y := sin(i * 1.7) * 0.35
 		var r := sqrt(maxf(0.0, 0.72 * 0.72 - y * y))
 		var p := Mk.sphere(0.09 + 0.04 * (i % 3), _pus_mat, Vector3(cos(a) * r * 0.95, y, sin(a) * r * 0.85))
+		p.set_meta("keep", true)   # 1.9.0: animated, survives the Blender skin swap
 		rig.attach("belly", p)
 		_pustules.append(p)
 	# straps / belly band

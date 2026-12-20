@@ -54,6 +54,7 @@ var player: Player
 var nav: NavigationAgent3D
 var visual: Node3D
 var rig: Rig                   # optional: set in _build_visual
+var skinned := false           # 1.9.0: the greybox meshes were swapped for a Blender model (MobSkin)
 var _body_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _flash := 0.0
@@ -121,6 +122,9 @@ func _ready() -> void:
 	_head_mat.emission = Color(1.0, 0.6, 0.1)
 	_head_mat.emission_energy_multiplier = 0.0
 	_build_visual(_body_mat, _head_mat)
+	var slots := {"body": _body_mat, "head": _head_mat}
+	slots.merge(_skin_slots())
+	skinned = MobSkin.apply(visual, MobSkin.key_for(get_script()), _body_mat, _head_mat, slots) > 0
 	visual.scale = Vector3.ONE * size_mult
 	_optimize_visual()
 
@@ -147,13 +151,14 @@ func _ready() -> void:
 ## every body part (shadow passes were most of the draw calls in big fights). Bosses keep real shadows.
 static var _headless := -1
 func _optimize_visual() -> void:
-	if rig != null:
+	if rig != null and not skinned:
 		rig.merge_static(str(get_script().resource_path))
 	if self is BossBase:
 		return
 	for g in visual.find_children("*", "GeometryInstance3D", true, false):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var proxy := MeshInstance3D.new()
+	proxy.name = "ShadowProxy"
 	var cm := CapsuleMesh.new()
 	cm.radius = maxf(0.2, hit_radius / maxf(size_mult, 0.01))
 	cm.height = maxf(body_height / maxf(size_mult, 0.01), cm.radius * 2.0)
@@ -195,6 +200,10 @@ func _add_hitbox(is_head: bool, shape: Shape3D, pos: Vector3) -> void:
 	a.add_child(cs)
 	a.position = pos
 	add_child(a)
+
+## 1.9.0 override: extra animated materials the Blender model's material names map to (name -> material).
+func _skin_slots() -> Dictionary:
+	return {}
 
 ## Override: build meshes under `visual`.
 func _build_visual(_bm: StandardMaterial3D, _hm: StandardMaterial3D) -> void:
@@ -266,6 +275,8 @@ func apply_chill(t: float) -> void:
 func _physics_process(delta: float) -> void:
 	if chill_t > 0.0:
 		chill_t -= delta
+	if mark_t > 0.0:
+		mark_t -= delta
 	if shred > 0:
 		_shred_t -= delta
 		if _shred_t <= 0.0:
@@ -504,6 +515,7 @@ static func head_mult_for(source: String) -> float:
 ## 1.6.0 SHREDDER (minigun card): stacks of +3% damage taken, up to 15, gone 2 s after the last hit.
 var shred := 0
 var _shred_t := 0.0
+var mark_t := 0.0   # 1.8.0 Marked for Death (revolver card): +40% damage taken while > 0
 
 func add_shred() -> void:
 	shred = mini(shred + 1, 15)
@@ -525,7 +537,7 @@ func take_damage(info: Dictionary) -> void:
 		return
 	var amount: float = info.get("amount", 1.0)
 	if is_player_source(info.get("source", "")) and not info.get("premultiplied", false):
-		amount *= Tuning.player_damage_mult * _crit(info)
+		amount *= Tuning.player_damage_mult * _crit(info) * WeaponUpgrades.hit_mult(self, info)
 		if Tuning.lifesteal > 0.0 and player != null:
 			player.heal(amount * Tuning.lifesteal * 10.0)
 	amount *= damage_taken_mult
@@ -750,7 +762,7 @@ func _puppet_take_damage(info: Dictionary) -> void:
 		return   # enemy-made damage (explosions etc.) is simulated on the host only
 	var amount: float = info.get("amount", 1.0)
 	if not info.get("premultiplied", false):
-		amount *= Tuning.player_damage_mult * _crit(info)
+		amount *= Tuning.player_damage_mult * _crit(info) * WeaponUpgrades.hit_mult(self, info)
 		if Tuning.lifesteal > 0.0 and Game.player != null:
 			Game.player.heal(amount * Tuning.lifesteal * 10.0)
 	var sent := info.duplicate()

@@ -16,6 +16,10 @@ var _meter: MeshInstance3D
 var _ready_played := true
 var _hum := 0.0
 var _tesla_kit: Node3D
+var _shock_a := Vector3.ZERO      # 1.8.0 Aftershock: the electrified beam path
+var _shock_b := Vector3.ZERO
+var _shock_t := 0.0
+var _shock_tick := 0.0
 const VARIANT_NAMES := ["STANDARD", "TESLA"]
 const VARIANT_COLORS := [Color(0.4, 1.0, 0.9), Color(0.6, 0.5, 1.0)]
 const ARC_RANGE := 9.0
@@ -68,6 +72,21 @@ func hud_bars() -> Array:
 
 func background_tick(delta: float) -> void:
 	recharge = maxf(0.0, recharge - delta)
+	if _shock_t > 0.0:
+		_shock_t -= delta
+		_shock_tick -= delta
+		if _shock_tick <= 0.0:
+			_shock_tick = 0.25
+			var seg := _shock_b - _shock_a
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if not is_instance_valid(e) or e.dead:
+					continue
+				var c: Vector3 = e.global_position + Vector3.UP * 1.0
+				var k := clampf((c - _shock_a).dot(seg) / maxf(seg.length_squared(), 0.01), 0.0, 1.0)
+				if (_shock_a + seg * k).distance_to(c) < 1.8:
+					e.take_damage({"amount": DAMAGE * 0.08, "point": c, "dir": Vector3.UP, "source": "rail", "proc": true})
+			var p0 := _shock_a.lerp(_shock_b, randf())
+			WeaponNet.tracer(p0, p0 + Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 1.5, Color(0.6, 0.85, 1.0), 0.05, 0.2)
 
 func physics_tick(_delta: float, can_fire: bool) -> void:
 	if recharge <= 0.0 and not _ready_played:
@@ -108,6 +127,8 @@ func _fire() -> void:
 	var exclude: Array[RID] = []
 	var hit := {}
 	var end := to
+	var oc := WeaponUpgrades.lv("rc_overcharge")
+	var kills := 0
 	for i in 32:
 		var res := ray(from, to, exclude)
 		if res.is_empty():
@@ -121,10 +142,13 @@ func _fire() -> void:
 			exclude.append(res["rid"])
 			var e: Node = col.get_meta("enemy")
 			if not hit.has(e) and is_instance_valid(e) and not e.dead:
+				var dmg := DAMAGE * (1.0 + 0.4 * oc) * (1.0 + 0.25 * oc * hit.size())   # 1.8.0 Overcharge
 				hit[e] = true
 				e.knockback(dir * 18.0 + Vector3.UP * 4.0)
-				e.take_damage({"amount": DAMAGE, "point": res["position"], "dir": dir, "head": col.get_meta("head", false),
+				e.take_damage({"amount": dmg, "point": res["position"], "dir": dir, "head": col.get_meta("head", false),
 					"source": "rail", "stagger": true, "airborne": player.is_airborne()})
+				if e.dead:
+					kills += 1
 			continue
 		end = res["position"]
 		WeaponNet.burst(end, Color(0.4, 1.0, 0.9), 24, 10.0, 0.08, 0.5, res["normal"], 70.0)
@@ -137,6 +161,13 @@ func _fire() -> void:
 		_tesla_arcs(hit.keys())
 	if WeaponUpgrades.lv("rc_shrapnel") > 0 and end != to:
 		Explosion.explode(end, 4.0, 2.5, 0.0, 10.0, "rail", VARIANT_COLORS[variant])
+	if kills > 0 and WeaponUpgrades.lv("rc_refund") > 0:   # 1.8.0 Feedback Loop
+		recharge = maxf(0.0, recharge * (1.0 - 0.35 * kills))
+	if WeaponUpgrades.lv("rc_aftershock") > 0:   # 1.8.0 Aftershock
+		_shock_a = muzzle_pos()
+		_shock_b = end
+		_shock_t = 2.5
+		_shock_tick = 0.0
 	if hit.size() >= 3:
 		Events.style_event.emit("RAILROADED x%d" % hit.size(), 100.0 * hit.size())
 	elif hit.size() == 2:

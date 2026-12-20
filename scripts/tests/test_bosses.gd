@@ -96,7 +96,7 @@ func _test_boss(b: Dictionary) -> void:
 	var meshes := 0
 	if is_instance_valid(e):
 		meshes = e.visual.find_children("*", "MeshInstance3D", true, false).size()
-	_check(id + " model is detailed (30+ meshes)", meshes >= 30, "%d meshes" % meshes)
+	_check(id + " model is detailed (Blender model or 30+ meshes)", e.get("skinned") or meshes >= 30, "%d meshes" % meshes)
 	_check(id + " hp scaled by enemy_hp_mult", is_instance_valid(e) and absf(e.max_hp - e.max_hp / Tuning.enemy_hp_mult * Tuning.enemy_hp_mult) < 0.01 and e.max_hp >= 40.0, "%.1f" % (e.max_hp if is_instance_valid(e) else -1.0))
 	var t := await _wait_hurt(15.0)
 	_check(id + " hurts the player within 15 s", t >= 0.0, "%.1f s, boss state %s" % [t, e.state if is_instance_valid(e) else "?"])

@@ -74,6 +74,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		rig.attach("arm%d" % i, Mk.box(Vector3(0.07, 0.06, 0.42), dark, Vector3(0, 0, 0.2)))
 		rig.attach("arm%d" % i, Mk.cylinder(0.07, 0.14, metal, Vector3(0, 0.03, 0.42)))
 		var rotor := Node3D.new()
+		rotor.name = "rotor%d" % i   # 1.9.0: named pivots for the Blender model (MobSkin)
 		rotor.position = Vector3(0, 0.12, 0.42)
 		arm.add_child(rotor)
 		rotor.add_child(Mk.box(Vector3(0.5, 0.015, 0.06), dark))
@@ -84,6 +85,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		disc_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		var disc := Mk.cylinder(0.26, 0.005, disc_m)
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc.set_meta("keep", true)
 		rotor.add_child(disc)
 		_rotors.append(rotor)
 	# landing skids
@@ -97,6 +99,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	rig.part("pod_pitch", "pod_yaw", Vector3(0, -0.08, 0))
 	rig.attach("pod_pitch", Mk.box(Vector3(0.18, 0.14, 0.22), bm))
 	_barrels = Node3D.new()
+	_barrels.name = "barrels"
 	_barrels.position = Vector3(0, 0, -0.14)
 	rig.parts["pod_pitch"].add_child(_barrels)
 	for i in 3:

@@ -41,6 +41,9 @@ func _init() -> void:
 	phase_thresholds = [0.6, 0.25]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"reactor": _core_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var dark := Mk.mat(Color(0.15, 0.15, 0.17))
 	dark.metallic = 0.7
@@ -50,6 +53,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	bm.roughness = 0.45
 	for s in [-1.0, 1.0]:
 		var hip := Node3D.new()
+		hip.name = "leg_l" if s < 0 else "leg_r"   # 1.9.0: named pivots for the Blender model
 		hip.position = Vector3(s * 0.85, 2.4, 0)
 		visual.add_child(hip)
 		hip.add_child(Mk.box(Vector3(0.75, 1.3, 0.85), bm, Vector3(0, -0.6, 0)))       # thigh
@@ -59,6 +63,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		hip.add_child(Mk.box(Vector3(0.7, 0.12, 0.1), hazard, Vector3(0, -1.55, -0.42))) # hazard stripe
 		_legs.append(hip)
 	_torso = Node3D.new()
+	_torso.name = "torso"
 	_torso.position = Vector3(0, 2.6, 0)
 	visual.add_child(_torso)
 	_torso.add_child(Mk.box(Vector3(2.2, 0.6, 1.3), dark, Vector3(0, 0.1, 0)))           # pelvis
@@ -92,6 +97,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		bmat.albedo_color = Color(1.0, 0.25, 0.1, 0.85)
 		var beam := Mk.box(Vector3(LASER_LEN * 2.0, 0.22, 0.22), bmat)
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.set_meta("keep", true)
 		beam.rotation.y = k * PI * 0.5
 		_beams.add_child(beam)
 		_beam_mats.append(bmat)

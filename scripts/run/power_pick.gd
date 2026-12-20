@@ -1,5 +1,5 @@
 extends CanvasLayer
-## 1.0: choose your character power before round 1 (kept for the whole run). Click or press 1-7.
+## 1.0: choose your character power before round 1 (kept for the whole run). Click or press 1-8.
 ## Single-player pauses the game; co-op keeps running (the host holds the countdown until everyone picked).
 
 signal picked(id: String)
@@ -125,7 +125,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode
-		if k >= KEY_1 and k <= KEY_7:
+		if k >= KEY_1 and k <= KEY_8:
 			pick(k - KEY_1)
 	get_viewport().set_input_as_handled()
 

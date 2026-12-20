@@ -39,11 +39,15 @@ func _init() -> void:
 	phase_thresholds = [0.6, 0.25]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"halo": _halo_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var gold := Mk.mat(Color(1.0, 0.78, 0.3), 0.8)
 	_halo_mat = Mk.mat(Color(1.0, 0.85, 0.4), 3.0)
 	var wing_mat := Mk.mat(Color(1.0, 0.55, 0.2), 1.6)
 	_float = Node3D.new()
+	_float.name = "float"   # 1.9.0: named pivots for the Blender model
 	visual.add_child(_float)
 	var robe := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -68,6 +72,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_float.add_child(_halo)
 	for s in [-1.0, 1.0]:
 		var piv := Node3D.new()
+		piv.name = "wing_l" if s < 0 else "wing_r"
 		piv.position = Vector3(s * 0.4, 3.0, 0.3)
 		_float.add_child(piv)
 		for k in 3:
@@ -84,6 +89,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		var a := TAU * k / 8.0
 		var sp := Mk.box(Vector3(0.06, 0.32, 0.06), _halo_mat, Vector3(cos(a) * 0.62, sin(a) * 0.62, 0))
 		sp.rotation.z = a - PI * 0.5
+		sp.set_meta("keep", true)   # the halo stays the game's own (it spins)
 		_halo.add_child(sp)
 	for k in 4:
 		_float.add_child(Mk.cylinder(0.98 - k * 0.15, 0.05, gold, Vector3(0, 0.25 + k * 0.6, 0)))

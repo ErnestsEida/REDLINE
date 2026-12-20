@@ -23,8 +23,12 @@ const DEFS := {
 		"desc": "Fade out for 10 s: enemies lose track of you, x1.75 damage, 70% less damage taken, +40% speed."},
 	"stormcaller": {"name": "STORMCALLER", "abbr": "ST", "dur": 12.0, "cost": 220.0, "color": Color(0.55, 0.85, 1.0),
 		"desc": "Become the storm for 12 s: lightning hammers enemies within 25 m three times a second and you float on low gravity."},
+	"doppelganger": {"name": "DOPPELGANGER", "abbr": "DG", "dur": 12.0, "cost": 200.0, "color": Color(0.3, 1.0, 0.8),
+		"desc": "Two spectral twins fight at your side for 12 s: every hit you land is echoed by both for 50% damage each, and you take 30% less damage."},
 }
-const ORDER := ["gigantism", "rapidshot", "chronosphere", "hellfire", "berserker", "spectre", "stormcaller"]
+const ORDER := ["gigantism", "rapidshot", "chronosphere", "hellfire", "berserker", "spectre", "stormcaller", "doppelganger"]
+const TWIN_ECHO := 0.5
+const COST_PER_ROUND := 0.04        # 1.8.0: charge cost grows 4% per round (x2 at round 26), capped x4
 const GIANT_SCALE := 6.0
 const CHRONO_RADIUS := 16.0
 const CHRONO_FACTOR := 0.25
@@ -58,7 +62,22 @@ static func def(id: String) -> Dictionary:
 	return DEFS.get(id, {})
 
 func cost() -> float:
-	return float(def(Run.power).get("cost", 200.0))
+	return float(def(Run.power).get("cost", 200.0)) * level_mult()
+
+## 1.8.0: powers get harder to charge as the run goes on.
+static func level_mult() -> float:
+	return clampf(1.0 + COST_PER_ROUND * float(maxi(Run.round - 1, 0)), 1.0, 4.0)
+
+## 1.8.0 DOPPELGANGER: where a player's twins stand (left / right, a step ahead - visible in first person).
+static func twin_points(p: Node) -> Array:
+	var b: Basis = p.global_basis
+	var yaw_n: Node3D = p.get("yaw_pivot")
+	if yaw_n != null:
+		b = yaw_n.global_basis
+	var t := Time.get_ticks_msec() * 0.001
+	var base: Vector3 = p.global_position
+	return [base - b.x * 2.0 - b.z * 0.9 + Vector3.UP * (0.15 + sin(t * 2.3) * 0.12),
+		base + b.x * 2.0 - b.z * 0.9 + Vector3.UP * (0.15 + sin(t * 2.3 + 1.6) * 0.12)]
 
 func ready_to_fire() -> bool:
 	return Run.power != "" and active_t <= 0.0 and charge >= cost()
@@ -87,6 +106,16 @@ func _on_hit(e: Node, info: Dictionary) -> void:
 	var dmg := float(info.get("final", float(info.get("amount", 1.0)) * Tuning.player_damage_mult))
 	var norm := clampf(dmg / maxf(Tuning.enemy_hp_mult, 0.1), 0.0, 5.0)
 	_gain(norm * 1.5)
+	if active_t > 0.0 and Run.power == "doppelganger" and Game.player and not info.get("proc", false) \
+			and str(info.get("source", "")) != "power" and not e.dead:
+		var pt: Vector3 = info.get("point", Procs.center_of(e))
+		for tp in twin_points(Game.player):
+			var from: Vector3 = tp + Vector3.UP * 1.3
+			Mk.tracer(get_tree().current_scene, from, pt, def("doppelganger")["color"], 0.04, 0.12)
+			Net.queue_fx(SCRIPT_PATH, "fx_twin_shot", [from, pt])
+			if is_instance_valid(e) and not e.dead:
+				e.take_damage({"amount": dmg * TWIN_ECHO, "point": pt, "dir": (pt - from).normalized(),
+					"source": "power", "proc": true, "premultiplied": true, "stagger": false})
 	if active_t > 0.0 and Run.power == "berserker" and Game.player and _heal_budget > 0.0:
 		var h := minf(_heal_budget, norm * 4.0)
 		_heal_budget -= h
@@ -163,6 +192,8 @@ func _apply(id: String) -> void:
 			_speed(1.4)
 		"stormcaller":
 			Tuning.gravity *= 0.4
+		"doppelganger":
+			Run.power_incoming = 0.7
 	any_active = id != "" or _remote_active()
 
 func _unapply(id: String) -> void:
@@ -313,6 +344,11 @@ static func fx_activate(pos: Vector3, col: Color) -> void:
 
 func _announce_fx(pos: Vector3, col: Color) -> void:
 	fx_activate(pos, col)
+
+static func fx_twin_shot(from: Vector3, to: Vector3) -> void:
+	var sc := _scene()
+	if sc:
+		Mk.tracer(sc, from, to, Color(0.3, 1.0, 0.8), 0.04, 0.12)
 
 static func fx_bolt(from: Vector3, to: Vector3) -> void:
 	var sc := _scene()

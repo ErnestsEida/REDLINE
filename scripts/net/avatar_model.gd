@@ -207,6 +207,11 @@ func _build() -> void:
 	VM.cylz(elb_l, 0.035, 0.16, steel, Vector3(-0.07, -arm_len * 0.3, -0.02))                         # grapple launcher
 	VM.box(elb_l, Vector3(0.03, 0.03, 0.05), VM.glow(Color(0.4, 1.0, 0.6), 2.0), Vector3(-0.07, -arm_len * 0.3, -0.11))
 
+	# 1.9.0: Blender body model (assets/models/mobs/player.glb) replaces the greybox body boxes;
+	# weapons, arms and effects stay
+	MobSkin.apply(self, "player", null, null, {"armor": _armor_mat, "under": _under_mat, "accent": _accent_mat,
+		"visor": _visor_mat}, false)
+
 	# grapple rope (top-level so it can span to any world point)
 	_rope_mat = VM.glow(Color(0.85, 0.8, 0.7), 1.2)
 	_rope = MeshInstance3D.new()

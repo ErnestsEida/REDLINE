@@ -1,6 +1,6 @@
 extends MapBase
 ## Practice room: open training hall with cover, a raised platform, a wall-jump shaft and ramps.
-## No rounds; the practice panel (Tab) spawns anything.
+## No rounds; the practice panel (P) spawns anything.
 
 func _init() -> void:
 	map_name = "PRACTICE ROOM"

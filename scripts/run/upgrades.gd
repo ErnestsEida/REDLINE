@@ -30,7 +30,7 @@ const DEFS := {
 	"regen": {"name": "Second Breath", "desc": "+%s stamina (dash) regeneration.", "tiered": true, "base": 10.0, "fmt": "%d%%", "max": 30, "abbr": "SR"},
 	"speed": {"name": "Fleet Foot", "desc": "+%s movement speed.", "tiered": true, "base": 3.0, "fmt": "%.1f%%", "max": 20, "abbr": "MS"},
 	"slide": {"name": "Grease", "desc": "+%s slide speed.", "tiered": true, "base": 6.0, "fmt": "%d%%", "max": 10, "abbr": "SL"},
-	"jump": {"name": "Spring Heels", "desc": "+%s jump height.", "tiered": true, "base": 5.0, "fmt": "%d%%", "max": 10, "abbr": "JP"},
+	"jump": {"name": "Spring Heels", "desc": "+%s jump height.", "tiered": true, "base": 100.0, "vals": [100.0, 150.0, 200.0, 300.0], "fmt": "%d%%", "max": 3, "abbr": "JP"},
 	"hemophage": {"name": "Hemophage", "desc": "+%s healing from blood.", "tiered": true, "base": 12.0, "fmt": "%d%%", "max": 30, "abbr": "BL"},
 	"bang": {"name": "Bigger Bang", "desc": "+%s explosion radius and damage.", "tiered": true, "base": 7.0, "fmt": "%d%%", "max": 20, "abbr": "EX"},
 	"killheal": {"name": "Leech", "desc": "Kills heal +%s more.", "tiered": true, "base": 4.0, "fmt": "%d", "max": 30, "abbr": "LC"},
@@ -80,12 +80,96 @@ const DEFS := {
 	"hydra": {"name": "Hydra Rounds", "desc": "Every hit has a 20% chance (per stack) to also strike another enemy nearby for full damage.", "rarity": "legendary", "max": 3, "abbr": "HY"},
 	"overdrive": {"name": "Overdrive", "desc": "+25% damage, +20% fire rate, +10% speed.", "rarity": "legendary", "max": 3, "abbr": "OD"},
 	"undying": {"name": "Undying", "desc": "+1 Second Wind, +40 max health, regenerate 1.5 HP/s.", "rarity": "legendary", "max": 2, "abbr": "UD"},
+	# ---- 1.8.0 arsenal strategy: reward using several weapons
+	"quickswap": {"name": "Quickswap", "desc": "Switching weapons gives +15% damage (per stack) for 2.5 s.", "rarity": "rare", "max": 3, "abbr": "QS"},
+	"combo": {"name": "Combo Breaker", "desc": "A hit with a different weapon than your last hit deals +35% damage.", "rarity": "epic", "max": 1, "abbr": "CB"},
+	"armory": {"name": "Full Armory", "desc": "+5% damage and +4% fire rate for every weapon you have unlocked.", "rarity": "epic", "max": 1, "abbr": "FA"},
 	# ---- weapon unlocks (only offered when the weapon exists and is locked)
 	"unlock_shotgun": {"name": "Shotgun", "desc": "Unlock the SHOTGUN (slot 2). Point blank, big spread, big damage.", "rarity": "weapon", "max": 1, "abbr": "SG", "weapon": "shotgun"},
 	"unlock_minigun": {"name": "Minigun", "desc": "Unlock the MINIGUN (slot 3). Spin it up and hose them down.", "rarity": "weapon", "max": 1, "abbr": "MG", "weapon": "minigun"},
 	"unlock_railcannon": {"name": "Railcannon", "desc": "Unlock the RAILCANNON (slot 4). One shot, one hole.", "rarity": "weapon", "max": 1, "abbr": "RC", "weapon": "railcannon"},
 	"unlock_rocket": {"name": "Rocket Launcher", "desc": "Unlock the ROCKET LAUNCHER (slot 5). Ride the blast.", "rarity": "weapon", "max": 1, "abbr": "RL", "weapon": "rocket"},
 }
+
+## 1.8.0 ARCHETYPES: every card belongs to 1-2 build styles. Owning cards of a style makes more of that
+## style show up (synergy), while weapon-specific cards favour the weapons you have the fewest cards for -
+## builds grow around a play style, not around one gun.
+const ARCHETYPES := {
+	"precision": {"name": "PRECISION", "color": Color(1.0, 0.85, 0.3)},
+	"spray": {"name": "SPRAY", "color": Color(0.9, 0.9, 1.0)},
+	"demolition": {"name": "DEMOLITION", "color": Color(1.0, 0.5, 0.15)},
+	"blood": {"name": "BLOOD", "color": Color(0.95, 0.15, 0.2)},
+	"mobility": {"name": "MOBILITY", "color": Color(0.4, 0.9, 1.0)},
+	"arcane": {"name": "ARCANE", "color": Color(0.7, 0.5, 1.0)},
+	"guardian": {"name": "GUARDIAN", "color": Color(0.5, 0.9, 0.5)},
+	"arsenal": {"name": "ARSENAL", "color": Color(1.0, 0.7, 0.9)},
+}
+const TAGS := {
+	"damage": ["precision", "spray"], "firerate": ["spray"], "maxhp": ["guardian"], "regen": ["mobility"],
+	"speed": ["mobility"], "slide": ["mobility"], "jump": ["mobility"], "hemophage": ["blood"], "bang": ["demolition"],
+	"killheal": ["blood"], "thickskin": ["guardian"], "armor": ["guardian"], "crit": ["precision"], "critdmg": ["precision"],
+	"luck": ["arcane"], "greed": ["arsenal"], "vampire": ["blood"], "riposte": ["blood", "guardian"], "coinregen": ["precision"],
+	"stamina": ["mobility"], "walls": ["mobility"], "buckshot": ["spray"], "blink": ["mobility"], "spite": ["guardian"],
+	"pockets": ["precision"], "meteor": ["mobility", "demolition"], "dice": ["arcane"], "tinder": ["spray", "arcane"],
+	"arc": ["arcane"], "gasoline": ["demolition"], "echo": ["spray"], "daggers": ["precision"], "frost": ["arcane"],
+	"fireworks": ["demolition"], "missiles": ["demolition"], "drones": ["arcane"], "cluster": ["demolition"],
+	"prism": ["precision", "arcane"], "singularity": ["arcane"], "frenzy": ["blood"], "secondwind": ["guardian"],
+	"glass": ["precision"], "adrenaline": ["mobility", "blood"], "overkill": ["spray"], "warcry": ["blood"],
+	"orbit": ["arcane"], "nova": ["demolition"], "skyfury": ["arcane"], "executioner": ["precision"], "hydra": ["arcane"],
+	"overdrive": ["spray"], "undying": ["guardian"], "quickswap": ["arsenal"], "combo": ["arsenal"], "armory": ["arsenal"],
+	# weapon cards
+	"rev_quickdraw": ["precision"], "rev_splitcoin": ["precision"], "rev_bankshot": ["precision"], "rev_deadeye": ["precision"],
+	"rev_marked": ["precision", "arsenal"], "rev_twin": ["precision", "spray"],
+	"sg_ricochet": ["spray"], "sg_bigcore": ["demolition"], "sg_choke": ["precision"], "sg_dragon": ["spray", "arcane"],
+	"sg_double": ["spray"], "sg_kickback": ["mobility"],
+	"mg_rounds": ["spray"], "mg_barrels": ["spray"], "mg_shredder": ["spray", "arsenal"], "mg_explosive": ["demolition"],
+	"mg_fever": ["spray"], "mg_juggernaut": ["guardian"], "mg_storm": ["spray"],
+	"rc_capacitor": ["precision"], "rc_shrapnel": ["demolition"], "rc_overcharge": ["precision"], "rc_refund": ["precision"],
+	"rc_aftershock": ["arcane"],
+	"rk_payload": ["demolition"], "rk_autoloader": ["demolition"], "rk_cryo": ["demolition"],
+}
+
+static func tags_of(id: String) -> Array:
+	return TAGS.get(base_id(id), [])
+
+## How many cards of each archetype the player owns (stacks count).
+static func archetype_counts() -> Dictionary:
+	var out := {}
+	for id in Run.upgrade_stacks:
+		for t in tags_of(id):
+			out[t] = int(out.get(t, 0)) + int(Run.upgrade_stacks[id])
+	return out
+
+## Weapon-specific cards owned for weapon `wid`.
+static func weapon_cards_owned(wid: String) -> int:
+	var n := 0
+	for id in Run.upgrade_stacks:
+		var d: Dictionary = all_defs().get(id, {})
+		if str(d.get("requires_weapon", "")) == wid:
+			n += int(Run.upgrade_stacks[id])
+	return n
+
+## Offer weight of a card: synergy with owned archetypes, weapon cards spread across weapons.
+static func offer_weight(id: String) -> float:
+	var counts := archetype_counts()
+	var w := 1.0
+	for t in tags_of(id):
+		w += 0.25 * minf(float(counts.get(t, 0)), 6.0)
+	var d: Dictionary = all_defs().get(base_id(id), {})
+	if d.has("requires_weapon") and not str(base_id(id)).begins_with("var_"):
+		w *= 1.8 / (1.0 + 0.6 * weapon_cards_owned(str(d["requires_weapon"])))
+	return w
+
+static func _weighted(list: Array, rr: RandomNumberGenerator) -> String:
+	var total := 0.0
+	for id in list:
+		total += offer_weight(id)
+	var r := rr.randf() * total
+	for id in list:
+		r -= offer_weight(id)
+		if r <= 0.0:
+			return id
+	return list[-1]
 
 ## Extra card definitions from other systems (weapon-specific cards live in
 ## scripts/weapons/weapon_upgrades.gd as `const DEFS` + `static func apply(id, player) -> bool`).
@@ -140,7 +224,7 @@ static func def(id: String) -> Dictionary:
 	var out := d.duplicate()
 	var t := tier_of(id) if id.contains("#") else 0
 	out["rarity"] = TIERS[t]
-	var v: float = float(d["base"]) * TIER_MULT[t]
+	var v: float = float(d["vals"][t]) if d.has("vals") else float(d["base"]) * TIER_MULT[t]
 	var txt: String = d["fmt"] % (int(round(v)) if d["fmt"].begins_with("%d") else v)
 	out["desc"] = str(d["desc"]) % txt
 	return out
@@ -219,7 +303,7 @@ static func roll(player: Node, count := 3) -> Array:
 			# fixed cards of exactly this tier first-class; tiered cards fill in
 			var exact := cands.filter(func(id): return not all_defs()[id].get("tiered", false))
 			var use: Array = exact if not exact.is_empty() and rr.randf() < 0.4 else cands
-			var id: String = use[rr.randi() % use.size()]
+			var id: String = _weighted(use, rr)   # 1.8.0: archetype synergy + weapon spread
 			pick = (id + "#" + str(t)) if all_defs()[id].get("tiered", false) else id
 			break
 		if pick == "":
@@ -242,6 +326,8 @@ static func apply(id: String, player: Node) -> void:
 			Events.upgrade_picked.emit(b)
 			return
 	var v: float = float(d.get("base", 0.0)) * m
+	if d.has("vals") and id.contains("#"):
+		v = float(d["vals"][tier_of(id)])   # 1.8.0: cards with their own tier values (Spring Heels)
 	match b:
 		"damage":
 			Run.damage_base += v / 100.0

@@ -27,6 +27,10 @@ func _ready() -> void:
 	Events.enemy_killed.connect(_on_kill)
 	_blade_mat = Mk.mat(Color(0.75, 0.9, 1.0), 2.5)
 
+## 1.8.0: burn `per` damage every 0.5 s, `ticks` times (Dragon's Breath).
+func add_burn(e: Node, per: float, ticks: int) -> void:
+	_dots.append({"e": e, "per": per, "left": ticks, "t": 0.5})
+
 static func _local_player_hit(info: Dictionary) -> bool:
 	if info.get("proc", false) or not EnemyBase.is_player_source(str(info.get("source", ""))):
 		return false

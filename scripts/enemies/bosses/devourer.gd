@@ -42,6 +42,9 @@ func force_surface() -> void:
 		_set_state("surfaced")
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"maw": _maw_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var plate := Mk.mat(Color(0.38, 0.28, 0.2))
 	var tooth := Mk.mat(Color(0.95, 0.9, 0.8))
@@ -50,6 +53,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var prev: Node3D = visual
 	for k in 8:
 		var seg := Node3D.new()
+		seg.name = "seg%d" % k   # 1.9.0: named pivots for the Blender model
 		seg.position = Vector3(0, 0.55 if k > 0 else 0.0, 0)
 		prev.add_child(seg)
 		var r := 1.25 - k * 0.04
@@ -62,6 +66,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		prev = seg
 	# head with a four-jawed maw
 	_head = Node3D.new()
+	_head.name = "head"
 	_head.position = Vector3(0, 0.7, 0)
 	prev.add_child(_head)
 	_head.add_child(Mk.sphere(1.1, hm, Vector3.ZERO))

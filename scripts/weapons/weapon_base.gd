@@ -125,7 +125,7 @@ func on_unequip() -> void:
 
 # ------------------------------------------------------------------ helpers
 func cd(seconds: float) -> float:
-	return seconds / maxf(Tuning.fire_rate_mult, 0.05)
+	return seconds / maxf(Tuning.fire_rate_mult * (1.0 + 0.04 * WeaponUpgrades.armory_count()), 0.05)
 
 func scene() -> Node:
 	return get_tree().current_scene

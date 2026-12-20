@@ -156,6 +156,7 @@ func _switch_to(w: int) -> void:
 		weapons[w].cycle_variant()
 		return
 	weapons[current].on_unequip()
+	WeaponUpgrades.note_swap()   # 1.8.0 Quickswap
 	current = w
 	_switch_t = 0.0
 	_show_weapon()

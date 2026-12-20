@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Practice room panel (Tab). Spawn any enemy or boss with any elite modifiers, toggle god mode,
+## Practice room panel (P). Spawn any enemy or boss with any elite modifiers, toggle god mode,
 ## freeze enemies, unlock weapons, start a specific round, clear, reset position.
 
 var main: Node   # the game scene (main.gd)
@@ -17,7 +17,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_root.visible = false
-	Events.hud_message.emit("PRACTICE ROOM\n[TAB] SPAWN PANEL", 4.0)
+	Events.hud_message.emit("PRACTICE ROOM\n[P] SPAWN PANEL  ·  [TAB] STATS", 4.0)
 
 func is_open() -> bool:
 	return _open
@@ -218,7 +218,7 @@ func _build() -> void:
 	v.add_child(act)
 	act.add_child(_btn("CLEAR ENEMIES", clear_enemies))
 	act.add_child(_btn("RESET POSITION", reset_position))
-	act.add_child(_btn("CLOSE  [TAB]", func(): toggle(false)))
+	act.add_child(_btn("CLOSE  [P]", func(): toggle(false)))
 	act.add_child(_btn("MAIN MENU", Run.quit_to_menu))
 
 func _btn(text: String, cb: Callable) -> Button:

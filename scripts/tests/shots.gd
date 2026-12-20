@@ -80,6 +80,26 @@ func _run() -> void:
 				await _shot("weapon_%d_%d" % [i, v])
 		get_tree().quit()
 		return
+	if "--statshots" in OS.get_cmdline_user_args():   # 1.8.0 TAB sheet + DOPPELGANGER twins
+		main.director.open_power_pick()
+		await _wait(8)
+		await _shot("power_pick8")
+		main.director.power_pick.pick(7)
+		await _wait(5)
+		for id in ["critdmg", "crit", "rev_deadeye", "rev_twin", "quickswap", "hemophage", "tinder", "sg_dragon"]:
+			Run.upgrade_stacks[id] = Run.stacks(id) + 1
+		p.weapons.unlock("shotgun")
+		Input.action_press("stats")
+		await _wait(8)
+		await _shot("stats_sheet")
+		Input.action_release("stats")
+		main.director.state = "fighting"
+		main.powers.charge = main.powers.cost()
+		main.powers.activate()
+		await _wait(20)
+		await _shot("doppelganger")
+		get_tree().quit()
+		return
 	if "--powershots" in OS.get_cmdline_user_args():
 		main.director.open_power_pick()
 		var pick: Node = main.director.power_pick
@@ -119,6 +139,78 @@ func _run() -> void:
 		await _mega_shots(p)
 		get_tree().quit()
 		return
+	for a in OS.get_cmdline_user_args():   # 1.9.0 Blender mob models: --mobshots=husk,ghoul [--grey]
+		if a.begins_with("--mobshots="):
+			MobSkin.enabled = not ("--grey" in OS.get_cmdline_user_args())
+			main.director.paused_by_test = true
+			for we in get_tree().current_scene.find_children("*", "WorldEnvironment", true, false):
+				var env: Environment = we.environment
+				env.fog_enabled = false
+				env.volumetric_fog_enabled = false
+				env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+				env.ambient_light_color = Color(0.55, 0.55, 0.6)
+				env.ambient_light_energy = 0.8
+				env.background_mode = Environment.BG_COLOR
+				env.background_color = Color(0.16, 0.17, 0.2)
+			for l in get_tree().current_scene.find_children("*", "Light3D", true, false):
+				l.visible = false
+			p.weapons.visible = false
+			if p.get("arms") != null:
+				p.arms.visible = false
+			for c in get_tree().current_scene.find_children("*", "CanvasLayer", true, false):
+				c.visible = false
+			var sun := DirectionalLight3D.new()
+			sun.light_energy = 1.3
+			sun.shadow_enabled = true
+			get_tree().current_scene.add_child(sun)
+			sun.global_rotation_degrees = Vector3(-40, p.global_rotation_degrees.y + 30.0, 0)
+			for id in a.get_slice("=", 1).split(","):
+				if id == "player":
+					var av: Node3D = load("res://scripts/net/avatar_model.gd").new()
+					av.setup("TEAMMATE", Color(0.2, 0.6, 1.0))
+					get_tree().current_scene.add_child(av)
+					av.global_position = p.global_position - p.yaw_pivot.global_basis.z * 3.6
+					for f in 20:
+						av.update_state(1.0 / 60.0, {"weapon_id": "shotgun"})
+						await _wait(1)
+					for k in 2:
+						av.look_at(Vector3(p.global_position.x, av.global_position.y, p.global_position.z), Vector3.UP)
+						av.rotate_y(deg_to_rad(35.0 if k == 0 else 95.0))
+						p.look_at_point(av.global_position + Vector3.UP * 0.9)
+						await _wait(4)
+						await _shot("mob_%s_%d" % [id, k])
+					av.queue_free()
+					continue
+				var path: String = EnemyRegistry.by_id(id).get("path", "")
+				if path == "":
+					path = EnemyRegistry.boss_by_id(id).get("path", "")
+				var e: Node = main.spawn_enemy(load(path), p.global_position - p.yaw_pivot.global_basis.z * 30.0, [])
+				await _wait(1)
+				if not is_instance_valid(e):
+					for c in get_tree().get_nodes_in_group("enemy"):
+						if String(c.get("enemy_id")) == id:
+							e = c
+				if not is_instance_valid(e):
+					continue
+				var h: float = e.body_height
+				var d := 1.4 + h * 2.3
+				e.set_physics_process(false)
+				e.global_position = p.global_position - p.yaw_pivot.global_basis.z * d + Vector3.UP * (1.3 if e.flying else 0.0)
+				if id.contains("sentry"):   # stationary: let it deploy first
+					e.set_physics_process(true)
+					await _wait(150)
+					e.set_physics_process(false)
+				await _wait(10)
+				for k in 2:
+					e.look_at(Vector3(p.global_position.x, e.global_position.y, p.global_position.z), Vector3.UP)
+					e.rotate_y(deg_to_rad(35.0 if k == 0 else 95.0))
+					p.look_at_point(e.global_position + Vector3.UP * h * 0.5)
+					await _wait(4)
+					await _shot("mob_%s_%d" % [id, k])
+				e.queue_free()
+				await _wait(3)
+			get_tree().quit()
+			return
 	if "--bossshots" in OS.get_cmdline_user_args():
 		for b in ["executioner", "pestilent", "colossus", "devourer", "tempest"]:
 			var e: Node = main.spawn_enemy(load(EnemyRegistry.boss_by_id(b)["path"]), p.global_position - p.yaw_pivot.global_basis.z * 11.0, [])

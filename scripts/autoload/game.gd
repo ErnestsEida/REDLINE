@@ -108,7 +108,8 @@ func _setup_inputs() -> void:
 	_key("debug_god", [KEY_F2])
 	_key("debug_spawn", [KEY_F3])
 	_key("debug_slowmo", [KEY_F4])
-	_key("practice_panel", [KEY_TAB])
+	_key("practice_panel", [KEY_P])
+	_key("stats", [KEY_TAB])   # 1.8.0: hold for the character stats sheet
 	_key("weapon_1", [KEY_1])
 	_key("weapon_2", [KEY_2])
 	_key("weapon_3", [KEY_3])

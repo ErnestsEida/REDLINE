@@ -40,11 +40,15 @@ func _init() -> void:
 	phase_thresholds = [0.55, 0.2]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"sac": _sac_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_sac_mat = Mk.mat(Color(0.55, 1.0, 0.2), 1.5)
 	var chitin := Mk.mat(Color(0.1, 0.08, 0.1))
 	var eye := Mk.mat(Color(1.0, 0.15, 0.1), 4.0)
 	_body_node = Node3D.new()
+	_body_node.name = "body"   # 1.9.0: named pivots for the Blender model
 	visual.add_child(_body_node)
 	# thorax + head + abdomen (egg sac) with glowing veins
 	var thorax := Mk.sphere(1.0, bm, Vector3(0, 1.7, -0.6))
@@ -71,6 +75,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		var side := -1.0 if k < 4 else 1.0
 		var idx := k % 4
 		var hip := Node3D.new()
+		hip.name = "hip%d" % k
 		hip.position = Vector3(side * 0.9, 1.8, -1.2 + idx * 0.55)
 		hip.rotation.y = side * (-0.9 + idx * 0.5) + (PI if side < 0 else 0.0)
 		_body_node.add_child(hip)
@@ -78,6 +83,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 		up.rotation.x = -0.45
 		hip.add_child(up)
 		var knee := Node3D.new()
+		knee.name = "knee%d" % k
 		knee.position = Vector3(0, 0.9, -1.8)
 		hip.add_child(knee)
 		var low := Mk.box(Vector3(0.14, 2.9, 0.14), bm, Vector3(0, -1.35, -0.35))

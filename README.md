@@ -1,4 +1,4 @@
-# REDLINE — Alpha 1.7.0
+# REDLINE — Alpha 1.9.0
 
 > The project was called **Megakill** until 2026-12-02 and is now **REDLINE**. Older builds in `exports/` keep the old name.
 
@@ -14,12 +14,13 @@ A fast, bloody, style-driven arena FPS in the spirit of Ultrakill, built with **
 - **`Run from source.bat`**: runs the game from source without opening the editor.
 
 ## How a run works
-Main menu → **Play** (pick one of 5 difficulties), **Daily Run** (same seed for everyone today) or **Practice** (Tab = spawn panel).
-- **Before round 1** you pick a **character power**: Gigantism, Rapidshot, Chronosphere, Hellfire, Berserker, Spectre or Stormcaller. Fight to charge it, then press **V** to unleash it.
+Main menu → **Play** (pick one of 5 difficulties), **Daily Run** (same seed for everyone today) or **Practice** (P = spawn panel).
+- **Before round 1** you pick a **character power**: Gigantism, Rapidshot, Chronosphere, Hellfire, Berserker, Spectre, Stormcaller or Doppelganger. Fight to charge it, then press **V** to unleash it. A power costs 4% more charge every round (up to ×4), so late-game unleashes are rarer.
 - You start with the **revolver** (with coins). The shotgun, minigun, railcannon and rocket launcher come from upgrade cards.
 - After **every round** you pick **1 of 3 upgrades** (1 free reroll, R).
   - Stat cards roll a rarity: **Common / Rare / Epic / Legendary**, for ×1 / ×1.6 / ×2.5 / ×4 effect. The odds of the rarer ones climb every round and with Luck.
-  - There are also proc cards (burn, chain lightning, corpse explosions, echo hits, orbiting blades, sky lightning, executions...), visual "arsenal" cards (daggers, missiles, drones, cluster bombs, prism beam...), and weapon variant and weapon upgrade cards.
+  - There are also proc cards (burn, chain lightning, corpse explosions, echo hits, orbiting blades, sky lightning, executions...), visual "arsenal" cards (daggers, missiles, drones, cluster bombs, prism beam...), and weapon variant and weapon upgrade cards (every weapon has its own, e.g. Deadeye, Dragon's Breath, Overcharge).
+  - Every card belongs to a **build archetype**: Precision, Spray, Demolition, Blood, Mobility, Arcane, Guardian or Arsenal (shown on the card). Offers lean toward the archetypes you invest in, and weapon cards for weapons you have few cards for show up more often, so you are never stuck on one gun. Arsenal cards (Quickswap, Combo Breaker, Full Armory) reward switching weapons.
 - **Every 5th round** a **boss** joins the wave. After it, a **portal** opens to the next map, with the **Blood Market** shop next to it (you pay in style points).
 - **Every 25th round is a megaboss level** (see below). Clearing the round before it opens a red rift instead of a normal portal.
 - **10 big maps, all solid ground**, in a **random order every run**: Foundry, Cathedral, Sand Citadel, Drowned City, Frostbite Station, Neon District, Jungle Temple, Metro Terminal, Red Canyon, Orbital Hangar. Arenas reshape between rounds. After every map has appeared once, the rotation reshuffles and loops harder.
@@ -108,6 +109,8 @@ Default bindings. Every one can be rebound in Settings → Controls.
 | F | Punch with the current arm. **Feedbacker**: combo punches, parry projectiles and glowing attacks (heals + next shot ×2), punch coins, punch right after a shotgun blast = projectile boost. **Knuckleblaster**: hold to charge a blast that launches enemies (and you) |
 | E / G | Grappling hook / switch arm |
 | V | Unleash your character power |
+| TAB (hold) | Character stats sheet: health, healing, radii, damage, fire rate, power cost, weapon cards, archetypes |
+| P | Practice: spawn panel |
 | R | Quick restart (solo only) |
 | Esc | Pause (settings, restart, main menu) · F1 live tuning · F2 god · F3 spawn · F4 slow-mo (solo only) |
 

@@ -48,7 +48,7 @@ signal servers_found(list: Array)
 const GAME_PORT := 24565
 const DISCOVERY_PORT := 24566
 const MAX_PLAYERS := 4
-const PROTOCOL_VERSION := "redline-1.7.0"
+const PROTOCOL_VERSION := "redline-1.9.0"
 const COLORS := [Color(0.95, 0.25, 0.2), Color(0.25, 0.75, 1.0), Color(1.0, 0.8, 0.2), Color(0.4, 0.95, 0.45)]
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 

@@ -51,6 +51,9 @@ func _ready() -> void:
 	_last_pos = global_position
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"crown": _crown_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var iron := Mk.mat(Color(0.2, 0.2, 0.23))
 	var rust := Mk.mat(Color(0.45, 0.24, 0.13))

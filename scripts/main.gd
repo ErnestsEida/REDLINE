@@ -22,6 +22,7 @@ var style: Node
 var hud: CanvasLayer
 var director: Node
 var practice_panel: Node = null
+var stats_panel: Node = null
 var net_session: Node = null
 var map_events: MapEvents = null
 var procs: Procs = null
@@ -88,6 +89,10 @@ func _ready() -> void:
 	powers = Powers.new()          # 1.0: character power (picked before round 1, V to fire)
 	powers.name = "Powers"
 	add_child(powers)
+
+	stats_panel = StatsPanel.new()  # 1.8.0: hold TAB for the character sheet
+	stats_panel.name = "StatsPanel"
+	add_child(stats_panel)
 
 	arsenal = Arsenal.new()        # 0.9.0: visual arsenal upgrade cards (daggers, missiles, drones...)
 	arsenal.name = "Arsenal"

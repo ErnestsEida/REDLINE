@@ -15,10 +15,18 @@ const DEFS := {
 	"rev_quickdraw": {"name": "Quickdraw", "desc": "Revolver fires 20% faster.", "rarity": "common", "max": 3, "abbr": "QD", "requires_weapon": "revolver"},
 	"rev_splitcoin": {"name": "Split Coins", "desc": "Coin ricochets split and also hit the next-nearest enemy.", "rarity": "epic", "max": 1, "abbr": "SC", "requires_weapon": "revolver"},
 	"rev_bankshot": {"name": "Bankshot", "desc": "Sharpshooter beams bounce +2 more times and deal +25% damage.", "rarity": "rare", "max": 2, "abbr": "BK", "requires_weapon": "revolver"},
+	# 1.8.0 major revolver cards
+	"rev_deadeye": {"name": "Deadeye", "desc": "Revolver headshots deal +100% damage and give back a coin.", "rarity": "epic", "max": 1, "abbr": "DE", "requires_weapon": "revolver"},
+	"rev_marked": {"name": "Marked for Death", "desc": "Coin ricochets MARK their target for 4 s: marked enemies take +40% damage from every weapon.", "rarity": "epic", "max": 1, "abbr": "MD", "requires_weapon": "revolver"},
+	"rev_twin": {"name": "Akimbo", "desc": "A second revolver: every shot also fires a twin bullet for 60% damage.", "rarity": "rare", "max": 1, "abbr": "AK", "requires_weapon": "revolver"},
 	# ---- shotgun
 	"sg_ricochet": {"name": "Ricochet Pellets", "desc": "Pellets that hit walls bounce once for half damage.", "rarity": "rare", "max": 1, "abbr": "RP", "requires_weapon": "shotgun"},
 	"sg_bigcore": {"name": "Overloaded Core", "desc": "Cores and sawblades +30% damage, cores +20% blast radius.", "rarity": "common", "max": 3, "abbr": "OC", "requires_weapon": "shotgun"},
 	"sg_choke": {"name": "Slug Choke", "desc": "Shotgun spread -35%, pellet damage +15%.", "rarity": "common", "max": 1, "abbr": "CH", "requires_weapon": "shotgun"},
+	# 1.8.0 major shotgun cards
+	"sg_dragon": {"name": "Dragon's Breath", "desc": "Shotgun blasts set enemies ablaze: +60% of the blast as burn over 1.5 s.", "rarity": "epic", "max": 1, "abbr": "DB", "requires_weapon": "shotgun"},
+	"sg_double": {"name": "Double Barrel", "desc": "Every shotgun blast is followed by a second one (65% pellets) a moment later.", "rarity": "epic", "max": 1, "abbr": "2B", "requires_weapon": "shotgun"},
+	"sg_kickback": {"name": "Kickback", "desc": "Shotgun blasts shove you backward (hard in mid-air) and point-blank hits (under 5 m) deal +50%.", "rarity": "rare", "max": 1, "abbr": "KB", "requires_weapon": "shotgun"},
 	# ---- minigun
 	"mg_rounds": {"name": "Armor-Piercing Rounds", "desc": "Minigun bullets deal +25% damage.", "rarity": "common", "max": 3, "abbr": "AP", "requires_weapon": "minigun"},
 	"mg_barrels": {"name": "Greased Barrels", "desc": "Minigun spins up 35% faster and fires 10% faster.", "rarity": "rare", "max": 2, "abbr": "GB", "requires_weapon": "minigun"},
@@ -31,11 +39,64 @@ const DEFS := {
 	# ---- railcannon
 	"rc_capacitor": {"name": "Capacitor Bank", "desc": "Railcannon recharges 25% faster.", "rarity": "rare", "max": 2, "abbr": "CP", "requires_weapon": "railcannon"},
 	"rc_shrapnel": {"name": "Rail Shrapnel", "desc": "Where the rail beam ends, it explodes.", "rarity": "epic", "max": 1, "abbr": "RS", "requires_weapon": "railcannon"},
+	# 1.8.0 major railcannon cards
+	"rc_overcharge": {"name": "Overcharge", "desc": "Rail damage +40%; every enemy it pierces adds +25% to the next one.", "rarity": "epic", "max": 2, "abbr": "OV", "requires_weapon": "railcannon"},
+	"rc_refund": {"name": "Feedback Loop", "desc": "Each rail kill refunds 35% of the recharge.", "rarity": "epic", "max": 1, "abbr": "FL", "requires_weapon": "railcannon"},
+	"rc_aftershock": {"name": "Aftershock", "desc": "The rail's path stays electrified for 2.5 s, zapping anything that crosses it.", "rarity": "rare", "max": 1, "abbr": "AS", "requires_weapon": "railcannon"},
 	# ---- rocket launcher
 	"rk_payload": {"name": "Bigger Payload", "desc": "Rockets and cannonballs +30% damage, +15% blast radius.", "rarity": "common", "max": 3, "abbr": "PL", "requires_weapon": "rocket"},
 	"rk_autoloader": {"name": "Autoloader", "desc": "Rocket launcher fires 30% faster.", "rarity": "rare", "max": 2, "abbr": "AL", "requires_weapon": "rocket"},
 	"rk_cryo": {"name": "Cryo Tank", "desc": "Rocket freeze meter drains 40% slower.", "rarity": "common", "max": 1, "abbr": "CT", "requires_weapon": "rocket"},
 }
+
+## 1.8.0: weapon id a damage source belongs to ("" = not a weapon).
+static func weapon_of(source: String) -> String:
+	if source in ["revolver", "coin", "sharpshooter"]:
+		return "revolver"
+	if source in ["shotgun", "core", "saw", "sawblade"]:
+		return "shotgun"
+	if source.begins_with("minigun"):
+		return "minigun"
+	if source in ["rail", "railcannon", "tesla"]:
+		return "railcannon"
+	if source in ["rocket", "cannonball"]:
+		return "rocket"
+	return ""
+
+static var _swap_time := -99.0
+static var _last_hit_weapon := ""
+
+static func note_swap() -> void:
+	_swap_time = Time.get_ticks_msec() / 1000.0
+
+## Extra damage multiplier for a LOCAL player hit (Marked, Quickswap, Combo Breaker, Full Armory).
+## 1.8.0 Full Armory: unlocked weapons of the local player (0 without the card).
+static func armory_count() -> int:
+	if Run.stacks("armory") <= 0 or Game.player == null or Game.player.weapons == null:
+		return 0
+	var n := 0
+	for w in Game.player.weapons.WEAPON_IDS:
+		if Game.player.weapons.is_unlocked(w):
+			n += 1
+	return n
+
+static func hit_mult(e: Node, info: Dictionary) -> float:
+	var m := 1.0
+	if e != null and e.get("mark_t") != null and float(e.mark_t) > 0.0:
+		m *= 1.4
+	var wid := weapon_of(str(info.get("source", "")))
+	if wid == "":
+		return m
+	var qs := Run.stacks("quickswap")
+	if qs > 0 and Time.get_ticks_msec() / 1000.0 - _swap_time < 2.5:
+		m *= 1.0 + 0.15 * qs
+	if Run.stacks("combo") > 0:
+		if _last_hit_weapon != "" and wid != _last_hit_weapon:
+			m *= 1.35
+		_last_hit_weapon = wid
+	if Run.stacks("armory") > 0:
+		m *= 1.0 + 0.05 * armory_count()
+	return m
 
 ## Stacks owned of a weapon card (0 when Run isn't available).
 static func lv(id: String) -> int:

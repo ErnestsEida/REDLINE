@@ -31,6 +31,16 @@ func update(delta: float) -> void:
 			_set_transparency(av, _ghost)
 	if _light:
 		_light.light_energy = 3.0 + sin(Time.get_ticks_msec() * 0.012) * 1.0
+	if _cur == "doppelganger":
+		var pts: Array = Powers.twin_points(player)
+		var k := 0
+		var yaw_n: Node3D = player.get("yaw_pivot")
+		for n in _parts:
+			if n is Node3D and n.has_meta("twin") and k < pts.size():
+				n.global_position = pts[k]
+				if yaw_n:
+					n.global_rotation = Vector3(0, yaw_n.global_rotation.y, 0)
+				k += 1
 
 func _rebuild(id: String) -> void:
 	for n in _parts:
@@ -89,6 +99,30 @@ func _rebuild(id: String) -> void:
 		"spectre":
 			if player.is_remote:
 				_add(_flames(Color(0.6, 0.5, 1.0, 0.5), 0.6, 16))
+		"doppelganger":
+			for k in 2:
+				var tw := _twin(col)
+				tw.top_level = true
+				_add(tw)
+
+## 1.8.0 DOPPELGANGER: a glowing translucent copy of a fighter (head, body, limbs, a gun).
+func _twin(col: Color) -> Node3D:
+	var root := Node3D.new()
+	root.set_meta("twin", true)
+	var m := Mk.mat(col, 2.5, true)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(col.r, col.g, col.b, 0.45)
+	var parts := [[Vector3(0.5, 0.7, 0.3), Vector3(0, 1.25, 0)], [Vector3(0.36, 0.36, 0.36), Vector3(0, 1.8, 0)],
+		[Vector3(0.18, 0.75, 0.18), Vector3(-0.13, 0.5, 0)], [Vector3(0.18, 0.75, 0.18), Vector3(0.13, 0.5, 0)],
+		[Vector3(0.15, 0.6, 0.15), Vector3(-0.35, 1.25, -0.15)], [Vector3(0.15, 0.15, 0.6), Vector3(0.3, 1.35, -0.35)],
+		[Vector3(0.12, 0.16, 0.55), Vector3(0.3, 1.45, -0.75)]]
+	for pdef in parts:
+		var b := Mk.box(pdef[0], m, pdef[1])
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(b)
+	var eye := Mk.box(Vector3(0.24, 0.05, 0.05), Mk.mat(Color.WHITE, 4.0, true), Vector3(0, 1.84, -0.19))
+	root.add_child(eye)
+	return root
 
 ## Flat glowing ring on the ground showing a power's reach.
 func _ring(col: Color, radius: float) -> MeshInstance3D:

@@ -45,6 +45,9 @@ func _init() -> void:
 	phase_thresholds = [0.6, 0.25]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"storm_core": _core_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_core_mat = Mk.mat(Color(0.55, 0.8, 1.0), 4.0)
 	var cloud := Mk.mat(Color(0.2, 0.24, 0.32))
@@ -61,9 +64,11 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	visual.add_child(Mk.sphere(0.35, _core_mat, Vector3(0, 2.9, -0.85)))   # eye
 	# two spinning lightning rings
 	_ring_a = Node3D.new()
+	_ring_a.name = "ring_a"   # 1.9.0: named pivots for the Blender model
 	_ring_a.position = Vector3(0, 2.0, 0)
 	visual.add_child(_ring_a)
 	_ring_b = Node3D.new()
+	_ring_b.name = "ring_b"
 	_ring_b.position = Vector3(0, 2.0, 0)
 	_ring_b.rotation.x = 1.2
 	visual.add_child(_ring_b)
@@ -75,6 +80,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 			ring.add_child(seg)
 	# orbiting ice shards
 	_shards = Node3D.new()
+	_shards.name = "shards"
 	_shards.position = Vector3(0, 2.0, 0)
 	visual.add_child(_shards)
 	for k in 5:

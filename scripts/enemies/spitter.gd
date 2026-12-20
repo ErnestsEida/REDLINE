@@ -52,6 +52,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_sac_mat.emission = Color(1.0, 0.35, 0.9)
 	_sac_mat.emission_energy_multiplier = 0.8
 	_sac = Mk.sphere(0.14, _sac_mat, Vector3(0, 0.42, -0.17))
+	_sac.set_meta("keep", true)   # 1.9.0: survives the Blender skin swap (it swells)
 	rig.attach("chest", _sac)
 	# shoulder mantle, trim and robe panels hanging from the pelvis (they sway)
 	rig.attach("chest", Mk.box(Vector3(0.72, 0.1, 0.36), cloth, Vector3(0, 0.5, 0)))

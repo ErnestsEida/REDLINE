@@ -158,7 +158,18 @@ func _fire() -> void:
 	var end := to
 	if not res.is_empty():
 		end = res["position"]
-		apply_hit(res, dir, Tuning.revolver_damage, "revolver")
+		var dmg := Tuning.revolver_damage
+		var col: Object = res["collider"]
+		var on_enemy: bool = col.has_meta("enemy")
+		if on_enemy and col.get_meta("head", false) and WeaponUpgrades.lv("rev_deadeye") > 0:   # 1.8.0 Deadeye
+			dmg *= 2.0
+			coins = minf(Tuning.coin_max, coins + 1.0)
+			Events.style_event.emit("DEADEYE", 30.0)
+		apply_hit(res, dir, dmg, "revolver")
+		if on_enemy and WeaponUpgrades.lv("rev_twin") > 0:   # 1.8.0 Akimbo: a twin bullet
+			var side := player.camera.global_basis.x * -0.35 + Vector3.DOWN * 0.15
+			WeaponNet.tracer(muzzle_pos() + side, end, Color(0.85, 0.9, 1.0), 0.03, 0.08)
+			apply_hit(res, dir, dmg * 0.6, "revolver")
 	WeaponNet.tracer(muzzle_pos(), end, Color(1.0, 0.85, 0.4), 0.035, 0.08)
 
 func _toss_coin() -> void:

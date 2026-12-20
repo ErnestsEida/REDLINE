@@ -39,6 +39,9 @@ func _init() -> void:
 	phase_thresholds = [0.6, 0.25]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"plague_eye": _eye_mat, "censer_glow": _censer_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var leather := Mk.mat(Color(0.22, 0.16, 0.1))
 	var brass := Mk.mat(Color(0.7, 0.55, 0.25))
@@ -46,6 +49,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_eye_mat = Mk.mat(Color(0.5, 1.0, 0.2), 3.0)
 	_censer_mat = Mk.mat(Color(0.45, 1.0, 0.25), 2.5)
 	_coat = Node3D.new()
+	_coat.name = "coat"   # 1.9.0: named pivots for the Blender model
 	visual.add_child(_coat)
 	# long coat (layered panels)
 	var coat := MeshInstance3D.new()
@@ -96,6 +100,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	_coat.add_child(Mk.cylinder(0.44, 0.08, brass, Vector3(0, 4.2, 0)))      # band
 	# censer on a chain in the right hand
 	_censer = Node3D.new()
+	_censer.name = "censer"
 	_censer.position = Vector3(1.05, 1.9, -0.1)
 	_coat.add_child(_censer)
 	for k in 4:

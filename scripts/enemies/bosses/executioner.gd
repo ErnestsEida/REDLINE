@@ -39,6 +39,9 @@ func _init() -> void:
 	phase_thresholds = [0.6, 0.25]
 
 # ------------------------------------------------------------------ model
+func _skin_slots() -> Dictionary:
+	return {"hoodglow": _hood_mat}
+
 func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	var leather := Mk.mat(Color(0.28, 0.18, 0.12))
 	var steel := Mk.mat(Color(0.55, 0.55, 0.6))
@@ -49,6 +52,7 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	# legs
 	for s in [-1.0, 1.0]:
 		var hip := Node3D.new()
+		hip.name = "leg_l" if s < 0 else "leg_r"   # 1.9.0: named pivots for the Blender model
 		hip.position = Vector3(s * 0.4, 1.5, 0)
 		visual.add_child(hip)
 		hip.add_child(Mk.box(Vector3(0.42, 0.85, 0.45), leather, Vector3(0, -0.4, 0)))
@@ -75,11 +79,13 @@ func _build_visual(bm: StandardMaterial3D, hm: StandardMaterial3D) -> void:
 	visual.add_child(Mk.box(Vector3(0.42, 0.4, 0.42), leather, Vector3(-1.05, 1.45, 0)))
 	# right arm (holds the axe)
 	_arm_r = Node3D.new()
+	_arm_r.name = "arm_r"
 	_arm_r.position = Vector3(0.95, 2.85, 0)
 	visual.add_child(_arm_r)
 	_arm_r.add_child(Mk.box(Vector3(0.36, 1.3, 0.36), bm, Vector3(0, -0.65, 0)))
 	_arm_r.add_child(Mk.box(Vector3(0.42, 0.4, 0.42), leather, Vector3(0, -1.25, 0)))
 	_axe = Node3D.new()
+	_axe.name = "axe"
 	_axe.position = Vector3(0, -1.35, -0.1)
 	_arm_r.add_child(_axe)
 	_axe.add_child(Mk.box(Vector3(0.12, 0.12, 3.2), leather, Vector3(0, 0, -0.9)))        # haft

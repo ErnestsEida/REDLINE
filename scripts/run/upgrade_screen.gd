@@ -189,6 +189,19 @@ func _make_card(id: String, index: int) -> Control:
 		lvl_txt = "LEVEL %d / %d" % [have + 1, mx]
 	var lvl := _lbl(lvl_txt, 15, Color(1, 1, 1, 0.55))
 	v.add_child(lvl)
+	# 1.8.0 archetype tags (owning more of a style makes it show up more)
+	var tags := Upgrades.tags_of(id)
+	if not tags.is_empty():
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 8)
+		var counts := Upgrades.archetype_counts()
+		for t in tags:
+			var a: Dictionary = Upgrades.ARCHETYPES.get(t, {})
+			var n := int(counts.get(t, 0))
+			var tl := _lbl(str(a.get("name", t)) + (" %d" % n if n > 0 else ""), 13, a.get("color", Color.WHITE))
+			row.add_child(tl)
+		v.add_child(row)
 
 	if Upgrades.rarity_of(id) == "legendary":
 		sb.shadow_size = 14
